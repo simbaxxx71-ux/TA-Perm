@@ -1148,7 +1148,7 @@ window.normDate=normDate; // делаем доступной для блока �
     return _mte(val).map(e=>{const d=normDate(e.date);return d&&d!==e.date?Object.assign({},e,{date:d}):e;});
   };
 
-  // Перевозчик — все записи по своему имени, без фильтра по автору
+  // Перевозчик — все записи по своему имени, отсортированные по дате
   const _gve=getVisibleEntries;
   window.getVisibleEntries=function(){
     return _gve().slice().sort((a,b)=>{
@@ -1158,18 +1158,19 @@ window.normDate=normDate; // делаем доступной для блока �
     });
   };
 
-  /* Отчёт для перевозчика: только вес, деньги скрыты */
+  /* Отчёт: у перевозчика — только вес, у владельца — полный вид */
   const _applyReport=applyReport;
   window.applyReport=function(){
     if(currentRole==='carrier'){ const s=document.getElementById('rCarrier'); if(s){ s.value=''; s.disabled=true; } }
-if(currentRole!=='carrier'){
-  const th=document.querySelector('#screen-report .report-table thead tr');
-  if(th) th.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
-    +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
-    +'<th class="num">Итог − ДТ</th><th class="num">Доход</th>';
-  _applyReport(); return;
-  document.querySelectorAll('#screen-report .summary-card.print-empty').forEach(function(c){c.classList.remove('print-empty');});
-}
+    if(currentRole!=='carrier'){
+      const rC=document.getElementById('rCarrier'); if(rC) rC.disabled=false;
+      document.querySelectorAll('#screen-report .summary-card.print-empty').forEach(function(c){c.classList.remove('print-empty');});
+      const th=document.querySelector('#screen-report .report-table thead tr');
+      if(th) th.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
+        +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
+        +'<th class="num">Итог − ДТ</th><th class="num">Доход</th>';
+      _applyReport(); return;
+    }
     const data=getFilteredData(); lastFilteredData=data;
     let tw=0; data.forEach(e=>{tw+=num(e.weight);});
     document.getElementById('sWeight').textContent=fmt(tw);
@@ -1180,7 +1181,6 @@ if(currentRole!=='carrier'){
     });
     document.getElementById('sCount').textContent=data.length;
 
-    // упрощённая шапка таблицы: только вес
     const thead=document.querySelector('#screen-report .report-table thead tr');
     if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th><th class="num">Вес</th>';
 
@@ -1202,7 +1202,7 @@ if(currentRole!=='carrier'){
     tbody.innerHTML=html||'<tr><td colspan="2" class="empty">Нет данных</td></tr>';
   };
 
-  /* Экспорт CSV у перевозчика: только его поля */
+  /* Экспорт CSV: у перевозчика — свои поля, у владельца — с учётом фильтров дат */
   window.exportCSV=function(onlyFiltered){
     const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
     if(currentRole==='carrier'&&currentCarrier){
@@ -1216,10 +1216,9 @@ if(currentRole!=='carrier'){
       showToast('Выгружено записей: '+data.length);
       return;
     }
-    // владелец — старый полный экспорт
     if(!ROLES[currentRole]?.canExport){ showToast('Нет прав'); return; }
+    const data=onlyFiltered?((lastFilteredData&&lastFilteredData.length)?lastFilteredData:getFilteredData()):getVisibleEntries();
     const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена материала','Итог материалы','Цена','Цена перевозчика','Оплата перевозчика','Оплата нам','Наш доход','период','ТТН/Счет/Упд','Заправка ДТ / л','Цена ДТ','Итог','Итог за вычетом ДТ'];
-    const data=onlyFiltered?getFilteredData():getVisibleEntries();
     const rows=data.map(e=>[e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.matPrice),r2(e.matTotal),r2(e.ourPrice),r2(e.carrPrice),r2(e.carrPay),r2(e.ourPay),r2(e.income),e.period,e.doc,r2(e.fuelL),r2(e.fuelPrice),r2(e.fuelTotal),r2(e.net)]);
     const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
@@ -1231,7 +1230,7 @@ if(currentRole!=='carrier'){
     a.click();
     showToast('Выгружено записей: '+data.length);
   };
-  // Переподписываем кнопки фильтров: старые обработчики держали ссылку на исходный applyReport
+  // Переподписываем кнопки: старые обработчики держали ссылку на исходный applyReport
   ['applyFilters','resetFilters','printReportBtn','exportReportBtn'].forEach(function(id){
     const el=document.getElementById(id);
     if(!el) return;
