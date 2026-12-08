@@ -249,11 +249,9 @@
 <div id="screen-control" class="screen">
   <div class="card">
     <h2>Просмотр</h2>
-    <label>Заказчик</label><select id="cCustomer"><option value="">Все</option></select>
-    <label>Материал</label><select id="cMaterial"><option value="">Все</option></select>
-    <label>Перевозчик</label><select id="cCarrier"><option value="">Все</option></select>
+    <label>День</label><input type="date" id="cDate" />
     <button type="button" class="btn" id="applyControl" style="margin-top:4px">Показать</button>
-    <button type="button" class="btn btn-secondary" id="resetControl" style="margin-top:8px">Сбросить</button>
+    <button type="button" class="btn btn-secondary" id="resetControl" style="margin-top:8px">К вчерашнему дню</button>
     <p class="hint" id="controlHint">Без выбора показываются данные за вчера</p>
   </div>
   <div class="entry-list" id="controlList"></div>
@@ -693,7 +691,6 @@ function fillSelects(){
   fill('rCustomer',lists.customers,'Все');fill('rMaterial',lists.materials,'Все');fill('rCarrier',lists.carriers,'Все');
   fill('rPeriod',[...new Set(entries.map(e=>e.period).filter(Boolean))].sort(),'Все');
   fill('lCustomer',lists.customers,'Все');fill('lCarrier',lists.carriers,'Все');
-  fill('cCustomer',lists.customers,'Все');fill('cMaterial',lists.materials,'Все');fill('cCarrier',lists.carriers,'Все');
 }
 
 document.getElementById('entryForm').addEventListener('submit',e=>{
@@ -782,7 +779,7 @@ function applyReport(){
           grand.weight+=n.weight;grand.ourPay+=n.ourPay;grand.carrPay+=n.carrPay;
           grand.net+=n.net;grand.income+=n.income;
           const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
-          html+=`<tr class="lvl-material"><td>${esc(label)}</td>`+
+          html+=`<tr class="lvl-material"><td>${label}</td>`+
             `<td class="num">${fmt(n.income)}</td></tr>`;
         });
       });
@@ -1017,42 +1014,23 @@ function renderList(){
   }).join('');
 }
 
-/* ---------- 4а. Контроль: окно просмотра без изменений ---------- */
+/* ---------- 4а. Контроль: выбор дня, формат Заказчик — материал — перевозчик — вес — доход ---------- */
 function renderControl(){
   const box=document.getElementById('controlList');
   if(!box) return;
-  const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
-  const cust=_g('cCustomer'),mat=_g('cMaterial'),carr=_g('cCarrier');
-  const anyFilter=!!(cust||mat||carr);
-  let data;
-  if(anyFilter){
-    data=entries.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-    if(cust)data=data.filter(e=>e.customer===cust);
-    if(mat)data=data.filter(e=>e.material===mat);
-    if(carr)data=data.filter(e=>e.carrier===carr);
-  } else {
-    const y=isoLocal(new Date(Date.now()-86400000));
-    data=entries.filter(e=>e.date===y);
-  }
+  const el=document.getElementById('cDate');
+  const day=(el&&el.value)?el.value:isoLocal(new Date(Date.now()-86400000));
+  if(el&&!el.value) el.value=day;
+  const data=entries.filter(e=>e.date===day).slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
   const hint=document.getElementById('controlHint');
-  if(hint) hint.textContent = anyFilter
-    ? 'Показаны записи по выбранным фильтрам (все даты)'
-    : 'Без выбора показаны данные за вчера';
-  if(!data.length){ box.innerHTML='<div class="empty">'+(anyFilter?'Ничего не найдено':'За вчера записей нет')+'</div>'; return; }
-  box.innerHTML=data.map(e=>{
-    if(anyFilter){
-      return `<div class="entry-card">
-        <div class="top"><div><div class="customer">${esc(e.customer)}</div><div class="meta">${esc(e.material)} · ${esc(e.carrier)}</div></div><div class="date">${esc(e.date)}</div></div>
-        <div class="meta">Вес: ${fmt(e.weight)} · Период: ${esc(e.period)||'—'}</div>
-        <div class="money">Доход: <span style="color:${e.income>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div>
-        ${e.fuelL?`<div class="meta">ДТ: ${fmt(e.fuelL)} л = ${fmt(e.fuelTotal)} ₽</div>`:''}
-      </div>`;
-    }
-    return `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)}</div></div>`;
-  }).join('');
+  if(hint) hint.textContent='Показаны записи за '+day;
+  if(!data.length){ box.innerHTML='<div class="empty">За этот день записей нет</div>'; return; }
+  box.innerHTML=data.map(e=>
+    `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)} — <span style="color:${num(e.income)>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div></div>`
+  ).join('');
 }
 document.getElementById('applyControl').addEventListener('click',renderControl);
-document.getElementById('resetControl').addEventListener('click',()=>{['cCustomer','cMaterial','cCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderControl();});
+document.getElementById('resetControl').addEventListener('click',()=>{const el=document.getElementById('cDate');if(el)el.value=isoLocal(new Date(Date.now()-86400000));renderControl();});
 
 /* ---------- 5. Справочники: экранирование значений ---------- */
 function renderLists(){
@@ -1307,7 +1285,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v20';
+  document.title='Учёт продаж · v21';
 })();
 </script>
 <script>
