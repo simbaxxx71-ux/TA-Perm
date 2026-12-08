@@ -22,7 +22,11 @@
     .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
     .sync-dot.online{background:var(--success);box-shadow:0 0 6px var(--success)}
     .sync-dot.offline{background:var(--danger)}
-    #vehiclesStrip{background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;font-size:.78rem;color:var(--text);white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+   #vehiclesStrip{background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;font-size:.78rem;color:var(--text);max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vehline{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+.vehline:last-child{border-bottom:none}
+.vehline .veh-name{font-weight:600;white-space:nowrap}
+.vehline .veh-nums{color:var(--text);text-align:right;word-break:break-word}
     #vehiclesStrip.hidden{display:none}
     nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(30,41,59,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 calc(8px + var(--safe-bottom))}
     nav button{background:none;border:none;color:var(--muted);font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;cursor:pointer}
@@ -1415,7 +1419,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     updateVehiclesStrip();
   }
 
-  /* Полоска «На линии» — всегда видна без дополнительных окон */
+    /* Полоска «На линии» — списком, без дополнительных окон */
   function updateVehiclesStrip(){
     const strip=document.getElementById('vehiclesStrip');
     if(!strip) return;
@@ -1423,7 +1427,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     strip.classList.remove('hidden');
     if(currentRole==='carrier'&&currentCarrier){
       const nums=numbersToday();
-      strip.textContent='🚚 Мои авто сегодня: '+(nums.length?nums.join(', '):'не отмечено');
+      strip.innerHTML='<div class="vehline"><span class="veh-name">'+esc(currentCarrier)+'</span><span class="veh-nums">'+(nums.length?esc(nums.join(', ')):'не отмечено')+'</span></div>';
       return;
     }
     const date=todayKey();
@@ -1441,25 +1445,12 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
       });
     });
     const keys=Object.keys(byCarrier).sort(function(a,b){return a.localeCompare(b,'ru');});
-    if(!keys.length){ strip.textContent='🚚 На линии сегодня: авто не отмечено'; return; }
+    if(!keys.length){ strip.innerHTML='<div class="empty" style="padding:4px 0">🚚 На линии сегодня: авто не отмечено</div>'; return; }
     let cars=0; keys.forEach(function(k){ cars+=byCarrier[k].length; });
-    strip.textContent='🚚 На линии: '+cars+' '+plural(cars,'авто','авто','авто')+' — '+keys.map(function(k){return k+': '+byCarrier[k].join(', ');}).join(' · ');
-  }
-
-  function updateVehBtn(){
-    const btn=document.getElementById('vehiclesBtn');
-    if(!(currentRole==='carrier'&&currentCarrier)) return;
-    const nums=numbersToday();
-    btn.textContent = nums.length===1 ? ('🚚 '+nums[0]) : (nums.length>1 ? ('🚚 Авто: '+nums.length) : '🚚 Авто');
-  }
-
-  function renderVehChips(){
-    const box=document.getElementById('vehTodayChips');
-    if(!box) return;
-    const nums=numbersToday();
-    box.innerHTML=nums.map(function(v){
-      return '<span class="chip">'+esc(v)+'<button title="Убрать номер" onclick="vehRemoveNum(\''+esc(v).replace(/'/g,"\\'")+'\')">&times;</button></span>';
-    }).join('');
+    strip.innerHTML='<div style="font-weight:600;margin-bottom:4px">🚚 На линии: '+cars+' '+plural(cars,'авто','авто','авто')+' · '+keys.length+' '+plural(keys.length,'перевозчик','перевозчика','перевозчиков')+'</div>'
+      +keys.map(function(k){
+        return '<div class="vehline"><span class="veh-name">'+esc(k)+'</span><span class="veh-nums">'+esc(byCarrier[k].join(', '))+'</span></div>';
+      }).join('');
   }
   window.vehRemoveNum=function(v){ removeVehicle(v); renderVehChips(); updateVehBtn(); };
 
