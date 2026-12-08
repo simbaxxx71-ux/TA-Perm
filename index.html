@@ -101,7 +101,7 @@
     .v-one{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
     .v-del{background:none;border:none;color:var(--danger);font-size:1.05rem;line-height:1;cursor:pointer;padding:0 2px}
     @media print { .print-empty{display:none!important} }
-  
+
     .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
     .modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:360px;width:100%}
     .modal-box h3{font-size:1.05rem;margin-bottom:4px}
@@ -114,7 +114,7 @@
     .vline .v-time{color:var(--muted);font-size:.72rem;white-space:nowrap;flex-shrink:0}
     .vline .v-chips{display:flex;flex-wrap:wrap;gap:6px}
     .vline .v-one{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
-  
+
     @media print {
   @page { size: A4 portrait; margin: 12mm 10mm; }
   html, body { background:#fff !important; color:#000 !important; }
@@ -148,7 +148,6 @@
   #screen-report .lvl-total { background:#ddd !important; font-weight:bold; }
   #screen-report .lvl-material td { color:#000 !important; }
 }
-
   </style>
 </head>
 <body>
@@ -229,11 +228,16 @@
 </div>
 
 <div id="screen-list" class="screen">
-  <div class="tabs" id="listTabs">
-    <div class="tab active" data-filter="all">Все</div>
-    <div class="tab" data-filter="today">Сегодня</div>
-    <div class="tab" data-filter="week">Неделя</div>
-    <div class="tab" data-filter="fuel">Заправки</div>
+  <div class="card" id="listFilterCard">
+    <h2>Фильтры списка</h2>
+    <div class="row">
+      <div><label>Дата с</label><input type="date" id="lDateFrom" /></div>
+      <div><label>Дата по</label><input type="date" id="lDateTo" /></div>
+    </div>
+    <label>Заказчик</label><select id="lCustomer"><option value="">Все</option></select>
+    <label>Перевозчик</label><select id="lCarrier"><option value="">Все</option></select>
+    <button type="button" class="btn" id="applyListFilters" style="margin-top:4px">Применить</button>
+    <button type="button" class="btn btn-secondary" id="resetListFilters" style="margin-top:8px">Сбросить</button>
   </div>
   <div class="entry-list" id="entryList"></div>
 </div>
@@ -410,7 +414,6 @@ function connectFirebase(silent){
       // already initialized — only switch ref
     }
     fbDb = firebase.database();
-    // If app was init with different URL, need new app — rare; for simplicity use existing
     fbRef = fbDb.ref('rooms/' + room);
 
     fbRef.on('value', snap => {
@@ -443,7 +446,6 @@ function connectFirebase(silent){
     fbDb.ref('.info/connected').on('value', s => {
       const on = !!s.val();
       setSyncStatus(on, on ? 'Онлайн · ' + room : 'Нет сети');
-      // не пушим весь локальный кэш при каждом reconnect — это затирало чужие записи
     });
 
     // Persist
@@ -488,7 +490,6 @@ function pushToFirebase(){
   clearTimeout(_pushTimer);
   _pushTimer=setTimeout(()=>{
     if(!fbConnected||!fbRef||applyingRemote)return;
-    // update — не затирает чужие ключи целиком как set всего корня в гонке
     fbRef.update({
       entries: entriesToMap(entries),
       lists: lists,
@@ -504,7 +505,6 @@ function pushEntryToFirebase(entry){
   fbRef.child('entries/'+entry.id).set(entry)
     .then(()=>setSyncStatus(true,'Онлайн · запись отправлена'))
     .catch(err=>{console.error(err);setSyncStatus(false,'Ошибка записи');showToast('Не удалось отправить запись');});
-  // lists/passwords не трогаем при каждой строке
   fbRef.child('updatedAt').set(new Date().toISOString()).catch(()=>{});
 }
 function removeEntryFromFirebase(id){
@@ -531,9 +531,7 @@ function num(v){
   if(typeof v==='number') return isNaN(v)?0:v;
   let s=String(v).trim();
   if(!s) return 0;
-  // убрать валюту и пробелы, НЕ трогая точку и запятую
   s=s.replace(/₽/g,'').replace(/руб\.?/gi,'').replace(/[\s\u00A0]/g,'');
-  // оба разделителя: последний — десятичный
   const hasDot=s.includes('.'), hasComma=s.includes(',');
   if(hasDot && hasComma){
     if(s.lastIndexOf(',')>s.lastIndexOf('.')){
@@ -544,7 +542,6 @@ function num(v){
   } else if(hasComma && !hasDot){
     s=s.replace(',','.'); // 133,9 → 133.9
   }
-  // только точка — уже ок (133.9)
   const n=parseFloat(s);
   return isNaN(n)?0:n;
 }
@@ -554,11 +551,10 @@ function updateCount(){const c=document.getElementById('entryCount');if(c)c.text
 function calc(e){
   const w=num(e.weight);
   const mp=num(e.matPrice);   // Цена материала
-  const op=num(e.ourPrice);   // Цена (наценка / «Цена » в Excel)
+  const op=num(e.ourPrice);   // Цена (наценка)
   const cp=num(e.carrPrice);  // Цена перевозчика
   const fl=num(e.fuelL);
   const fp=num(e.fuelPrice)||76;
-  // Как в Excel «Ввод данных»:
   const matTotal = w * mp;                          // Итог материалы
   const carrPay  = w * cp;                          // Оплата перевозчика
   const ourPay   = w * op + w * mp;                 // Оплата нам = вес*Цена + вес*Цена материала
@@ -579,7 +575,7 @@ function recalculateAll(){
     }
     return e;
   });
-  if(changed) save(true); // skipFb first load noise optional - better push
+  if(changed) save(true);
 }
 function getVisibleEntries(){if(currentRole==='carrier'&&currentCarrier)return entries.filter(e=>e.carrier===currentCarrier);return entries;}
 function save(skipFb){localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));localStorage.setItem(LISTS_KEY,JSON.stringify(lists));updateCount();if(!skipFb)pushToFirebase();}
@@ -613,18 +609,15 @@ document.querySelectorAll('.role-card').forEach(card=>{card.addEventListener('cl
 document.getElementById('loginBtn').addEventListener('click',()=>{
   const pass=document.getElementById('loginPass').value.trim();
   const expected=PASSWORDS[selectedRole]||'';
-  // If password is set for role — require it; empty expected = free login
   if(expected && pass!==expected){ showToast('Неверный пароль'); return; }
 
   if(selectedRole==='carrier'){
-    // Locked binding: if already bound on this device — use it, ignore select
     const bound=localStorage.getItem('sales_app_carrier_bound_v3');
     if(bound){
       currentCarrier=bound;
     } else {
       currentCarrier=document.getElementById('loginCarrier').value;
       if(!currentCarrier){ showToast('Выберите перевозчика'); return; }
-      // Bind permanently on this device
       localStorage.setItem('sales_app_carrier_bound_v3', currentCarrier);
     }
     localStorage.setItem('sales_app_carrier_v3', currentCarrier);
@@ -639,7 +632,6 @@ document.getElementById('loginBtn').addEventListener('click',()=>{
 document.getElementById('logoutBtn').addEventListener('click',()=>{
   currentRole=null; currentCarrier=null;
   localStorage.removeItem(ROLE_KEY);
-  // binding sales_app_carrier_bound_v3 is intentionally kept
   localStorage.removeItem('sales_app_carrier_v3');
   document.getElementById('loginScreen').classList.remove('hidden');
   document.getElementById('appHeader').classList.add('hidden');
@@ -673,7 +665,6 @@ function enterApp(){
   if(document.getElementById('fbApiKey')) document.getElementById('fbApiKey').value=ak;
   if(document.getElementById('fbProjectId')) document.getElementById('fbProjectId').value=pi;
   if(document.getElementById('fbDbUrl')) document.getElementById('fbDbUrl').value=du;
-  // Автоподключение при каждом входе
   setTimeout(()=>connectFirebase(true),300);
 
 }
@@ -684,6 +675,7 @@ function fillSelects(){
   fill('fCustomer',lists.customers);fill('fMaterial',lists.materials);fill('fCarrier',lists.carriers);
   fill('rCustomer',lists.customers,'Все');fill('rMaterial',lists.materials,'Все');fill('rCarrier',lists.carriers,'Все');
   fill('rPeriod',[...new Set(entries.map(e=>e.period).filter(Boolean))].sort(),'Все');
+  fill('lCustomer',lists.customers,'Все');fill('lCarrier',lists.carriers,'Все');
 }
 
 document.getElementById('entryForm').addEventListener('submit',e=>{
@@ -692,9 +684,8 @@ document.getElementById('entryForm').addEventListener('submit',e=>{
   Object.assign(entry,calc(entry));
   if(editId){const i=entries.findIndex(x=>x.id===editId);if(i>=0)entries[i]=entry;editId=null;document.getElementById('submitBtn').textContent='Добавить запись';document.getElementById('cancelEditBtn').style.display='none';showToast('Обновлено');}
   else{entries.unshift(entry);showToast('Добавлено');}
-  save(true); // local first
-  pushEntryToFirebase(entry); // точечная отправка — владелец увидит сразу
-  // lists могли обновиться косвенно — раз в save полный не шлём
+  save(true);
+  pushEntryToFirebase(entry);
   if(fbConnected&&fbRef){ fbRef.child('lists').set(lists).catch(()=>{}); }
   resetForm();renderList();fillSelects();
 });
@@ -703,12 +694,20 @@ document.getElementById('cancelEditBtn').addEventListener('click',()=>{editId=nu
 function editEntry(id){if(!ROLES[currentRole]?.canInput)return;const e=entries.find(x=>x.id===id);if(!e)return;editId=id;document.getElementById('fDate').value=e.date;document.getElementById('fCustomer').value=e.customer;document.getElementById('fMaterial').value=e.material;document.getElementById('fCarrier').value=e.carrier;document.getElementById('fWeight').value=e.weight||'';document.getElementById('fMatPrice').value=e.matPrice||'';document.getElementById('fOurPrice').value=e.ourPrice||'';document.getElementById('fCarrPrice').value=e.carrPrice||'';document.getElementById('fFuelL').value=e.fuelL||'';document.getElementById('fFuelPrice').value=e.fuelPrice||76;document.getElementById('fPeriod').value=e.period||'';document.getElementById('fDoc').value=e.doc||'';document.getElementById('submitBtn').textContent='Сохранить';document.getElementById('cancelEditBtn').style.display='block';updateLiveCalc();switchScreen('input');}
 function deleteEntry(id){if(!ROLES[currentRole]?.canInput)return;if(!confirm('Удалить?'))return;entries=entries.filter(x=>x.id!==id);save(true);removeEntryFromFirebase(id);renderList();showToast('Удалено');}
 
-document.getElementById('listTabs').addEventListener('click',e=>{if(!e.target.classList.contains('tab'))return;document.querySelectorAll('#listTabs .tab').forEach(t=>t.classList.remove('active'));e.target.classList.add('active');listFilter=e.target.dataset.filter;renderList();});
 function renderList(){
-  const box=document.getElementById('entryList');let data=getVisibleEntries();const now=new Date();
-  if(listFilter==='today')data=data.filter(e=>e.date===today());
-  else if(listFilter==='week'){const w=new Date(now-7*86400000).toISOString().slice(0,10);data=data.filter(e=>e.date>=w);}
-  else if(listFilter==='fuel')data=data.filter(e=>e.customer==='Заправка'||e.material==='Дизельное топливо');
+  const box=document.getElementById('entryList');
+  if(!box) return;
+  const fCard=document.getElementById('listFilterCard');
+  if(fCard) fCard.style.display=(currentRole==='owner')?'block':'none';
+  let data=getVisibleEntries();
+  if(currentRole==='owner'){
+    const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+    const from=_g('lDateFrom'),to=_g('lDateTo'),cust=_g('lCustomer'),carr=_g('lCarrier');
+    if(from)data=data.filter(e=>e.date>=from);
+    if(to)data=data.filter(e=>e.date<=to);
+    if(cust)data=data.filter(e=>e.customer===cust);
+    if(carr)data=data.filter(e=>e.carrier===carr);
+  }
   if(!data.length){box.innerHTML='<div class="empty">Нет записей</div>';return;}
   const canEdit=ROLES[currentRole]?.canInput;
   const isCarrier = currentRole==='carrier';
@@ -731,6 +730,8 @@ function renderList(){
     </div>`;
   }).join('');
 }
+document.getElementById('applyListFilters').addEventListener('click',()=>renderList());
+document.getElementById('resetListFilters').addEventListener('click',()=>{['lDateFrom','lDateTo','lCustomer','lCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderList();});
 
 function getFilteredData(){const from=document.getElementById('rDateFrom').value,to=document.getElementById('rDateTo').value,cust=document.getElementById('rCustomer').value,mat=document.getElementById('rMaterial').value,carr=document.getElementById('rCarrier').value,per=document.getElementById('rPeriod').value;return getVisibleEntries().filter(e=>{if(from&&e.date<from)return false;if(to&&e.date>to)return false;if(cust&&e.customer!==cust)return false;if(mat&&e.material!==mat)return false;if(carr&&e.carrier!==carr)return false;if(per&&e.period!==per)return false;return true;});}
 function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,net:0,income:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.net+=num(e.net);n.income+=num(e.income);});return tree;}
@@ -797,7 +798,6 @@ document.getElementById('resetFilters').addEventListener('click',()=>{['rDateFro
 
 document.getElementById('printReportBtn').addEventListener('click',()=>{
   if(!ROLES[currentRole]?.canReport){showToast('Нет прав');return;}
-  // убедимся что отчёт актуален
   applyReport();
   setTimeout(()=>window.print(),150);
 });
@@ -825,7 +825,6 @@ function exportCSV(){
   if(!ROLES[currentRole]?.canExport){showToast('Нет прав');return;}
   let data;
   if(currentRole==='carrier' && currentCarrier){
-    // Strictly only entries created by this carrier (not owner-added for same carrier)
     data = entries.filter(e =>
       e.carrier === currentCarrier &&
       (e.createdBy === 'carrier' || e.createdBy === currentCarrier)
@@ -851,8 +850,6 @@ document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY||e.key===LISTS_KEY){if(e.key===STORAGE_KEY&&e.newValue)try{entries=JSON.parse(e.newValue);}catch(_){}if(e.key===LISTS_KEY&&e.newValue)try{lists=JSON.parse(e.newValue);}catch(_){}fillSelects();renderList();if(document.getElementById('screen-report')?.classList.contains('active'))applyReport();updateCount();}});
 document.getElementById('fDate').value=today();updateLiveCalc();
 
-// Auto-reconnect when back online or app visible
-
 // Reconnect button
 const reconBtn=document.getElementById('reconnectFbBtn');
 if(reconBtn) reconBtn.addEventListener('click',()=>connectFirebase(false));
@@ -866,7 +863,6 @@ if(savePwBtn) savePwBtn.addEventListener('click',()=>{
   if(op!=='') PASSWORDS.owner=op;
   if(cp!=='') PASSWORDS.carrier=cp;
   localStorage.setItem(PW_KEY, JSON.stringify(PASSWORDS));
-  // sync passwords to firebase under rooms/{room}/passwords
   if(fbConnected && fbRef){
     fbRef.child('passwords').set(PASSWORDS).catch(e=>console.error(e));
   }
@@ -907,7 +903,7 @@ function isoLocal(d){
   const day=String(d.getDate()).padStart(2,'0');
   return d.getFullYear()+'-'+m+'-'+day;
 }
-/* Перекрывает старую today() (она брала UTC: ночная запись в Перми уходила во вчера) */
+/* Перекрывает старую today() (она брала UTC: ночная запись в Перми уходило во вчера) */
 function today(){ return isoLocal(new Date()); }
 
 /* ---------- 2. Пароли: SHA-256 вместо открытого текста ---------- */
@@ -966,10 +962,19 @@ window.__checkPass=async function(pass,expected){
 
 /* ---------- 4. Список: экранирование + перевозчик не трогает записи владельца ---------- */
 function renderList(){
-  const box=document.getElementById('entryList');let data=getVisibleEntries();const now=new Date();
-  if(listFilter==='today')data=data.filter(e=>e.date===today());
-  else if(listFilter==='week'){const w=isoLocal(new Date(now-7*86400000));data=data.filter(e=>e.date>=w);}
-  else if(listFilter==='fuel')data=data.filter(e=>e.customer==='Заправка'||e.material==='Дизельное топливо');
+  const box=document.getElementById('entryList');
+  if(!box) return;
+  const fCard=document.getElementById('listFilterCard');
+  if(fCard) fCard.style.display=(currentRole==='owner')?'block':'none';
+  let data=getVisibleEntries();
+  if(currentRole==='owner'){
+    const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+    const from=_g('lDateFrom'),to=_g('lDateTo'),cust=_g('lCustomer'),carr=_g('lCarrier');
+    if(from)data=data.filter(e=>e.date>=from);
+    if(to)data=data.filter(e=>e.date<=to);
+    if(cust)data=data.filter(e=>e.customer===cust);
+    if(carr)data=data.filter(e=>e.carrier===carr);
+  }
   if(!data.length){box.innerHTML='<div class="empty">Нет записей</div>';return;}
   const isCarrier=currentRole==='carrier';
   const canTouch=e=>ROLES[currentRole]?.canInput&&(!isCarrier||e.createdBy!=='owner');
@@ -1252,7 +1257,7 @@ window.normDate=normDate; // делаем доступной для блока �
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v17';
+  document.title='Учёт продаж · v18';
 })();
 </script>
 <script>
