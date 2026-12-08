@@ -22,12 +22,12 @@
     .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
     .sync-dot.online{background:var(--success);box-shadow:0 0 6px var(--success)}
     .sync-dot.offline{background:var(--danger)}
-   #vehiclesStrip{background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;font-size:.78rem;color:var(--text);max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.vehline{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
-.vehline:last-child{border-bottom:none}
-.vehline .veh-name{font-weight:600;white-space:nowrap}
-.vehline .veh-nums{color:var(--text);text-align:right;word-break:break-word}
+    #vehiclesStrip{background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;font-size:.78rem;color:var(--text);max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
     #vehiclesStrip.hidden{display:none}
+    .vehline{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+    .vehline:last-child{border-bottom:none}
+    .vehline .veh-name{font-weight:600;white-space:nowrap}
+    .vehline .veh-nums{color:var(--text);text-align:right;word-break:break-word}
     nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(30,41,59,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 calc(8px + var(--safe-bottom))}
     nav button{background:none;border:none;color:var(--muted);font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;cursor:pointer}
     nav button.active{color:var(--accent)}
@@ -109,7 +109,7 @@
     .modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:360px;width:100%}
     .modal-box h3{font-size:1.05rem;margin-bottom:4px}
     .modal-box .sub{color:var(--muted);font-size:.8rem;margin-bottom:14px}
-    .v-list{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .v-list{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .vline{padding:9px 2px;border-bottom:1px solid var(--border);font-size:.85rem}
     .vline:last-child{border-bottom:none}
     .vline .v-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
@@ -1289,7 +1289,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v21';
+  document.title='Учёт продаж · v22';
 })();
 </script>
 <script>
@@ -1353,11 +1353,16 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     <h3>🚚 На линии сегодня</h3>
     <p class="sub" id="vehiclesSummary">—</p>
     <div id="vehiclesList" class="v-list"></div>
-    <button class="btn btn-secondary" id="vehiclesCloseBtn">Закрыть</button>
+    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
+      <label>Добавить авто перевозчику</label>
+      <select id="ownerVehCarrier" style="margin-bottom:8px"></select>
+      <div class="list-edit"><input type="text" id="ownerVehInput" placeholder="Например: В123АВ 59" maxlength="20" style="text-transform:uppercase;margin-bottom:0" /><button class="btn btn-sm" id="ownerVehAddBtn">+</button></div>
+    </div>
+    <button class="btn btn-secondary" id="vehiclesCloseBtn" style="margin-top:8px">Закрыть</button>
   </div>
 </div>
 <script>
-/* ===== v13: реестр авто на линии + полоска «На линии» под шапкой ===== */
+/* ===== v13: реестр авто на линии + полоска «На линии» списком ===== */
 (function(){
   const VEH_KEY='sales_app_vehicle_today_v2';
   const VEH_LAST='sales_app_vehicle_last_v1';
@@ -1419,7 +1424,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     updateVehiclesStrip();
   }
 
-    /* Полоска «На линии» — списком, без дополнительных окон */
+  /* Полоска «На линии» — списком, без дополнительных окон */
   function updateVehiclesStrip(){
     const strip=document.getElementById('vehiclesStrip');
     if(!strip) return;
@@ -1452,6 +1457,22 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
         return '<div class="vehline"><span class="veh-name">'+esc(k)+'</span><span class="veh-nums">'+esc(byCarrier[k].join(', '))+'</span></div>';
       }).join('');
   }
+
+  function updateVehBtn(){
+    const btn=document.getElementById('vehiclesBtn');
+    if(!(currentRole==='carrier'&&currentCarrier)) return;
+    const nums=numbersToday();
+    btn.textContent = nums.length===1 ? ('🚚 '+nums[0]) : (nums.length>1 ? ('🚚 Авто: '+nums.length) : '🚚 Авто');
+  }
+
+  function renderVehChips(){
+    const box=document.getElementById('vehTodayChips');
+    if(!box) return;
+    const nums=numbersToday();
+    box.innerHTML=nums.map(function(v){
+      return '<span class="chip">'+esc(v)+'<button title="Убрать номер" onclick="vehRemoveNum(\''+esc(v).replace(/'/g,"\\'")+'\')">&times;</button></span>';
+    }).join('');
+  }
   window.vehRemoveNum=function(v){ removeVehicle(v); renderVehChips(); updateVehBtn(); };
 
   function openVehModal(){
@@ -1469,10 +1490,11 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
   function closeVehModal(){ document.getElementById('vehicleModal').classList.add('hidden'); }
   function openOwnerModal(){
     renderVehiclesModal();
+    fillOwnerVehCarrier();
     document.getElementById('ownerVehiclesModal').classList.remove('hidden');
     if(fbRef){
       fbRef.child('vehicles').once('value').then(function(s){
-        vehAll=s.val()||{}; renderVehiclesModal(); updateVehiclesStrip();
+        vehAll=s.val()||{}; renderVehiclesModal(); updateVehiclesStrip(); fillOwnerVehCarrier();
       }).catch(function(){});
       setTimeout(function(){
         const m=document.getElementById('ownerVehiclesModal');
@@ -1485,6 +1507,41 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     }
   }
   function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
+
+  /* Владелец: выбор перевозчика и добавление авто в его реестр */
+  function fillOwnerVehCarrier(){
+    const sel=document.getElementById('ownerVehCarrier');
+    if(!sel) return;
+    const cur=sel.value;
+    const names=new Set(lists.carriers||[]);
+    const date=todayKey();
+    if(vehAll&&vehAll[date]) Object.keys(vehAll[date]).forEach(function(c){
+      let n=c; try{ n=decodeURIComponent(c); }catch(_){}
+      names.add(n);
+    });
+    sel.innerHTML='';
+    const ph=document.createElement('option'); ph.value=''; ph.textContent='Выберите перевозчика'; sel.appendChild(ph);
+    Array.from(names).sort(function(a,b){return a.localeCompare(b,'ru');}).forEach(function(n){
+      const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o);
+    });
+    if(cur) sel.value=cur;
+  }
+
+  function ownerAddVehicle(){
+    const sel=document.getElementById('ownerVehCarrier');
+    const inp=document.getElementById('ownerVehInput');
+    const carrier=(sel&&sel.value)?sel.value:'';
+    const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
+    if(!carrier){ showToast('Выберите перевозчика'); return; }
+    if(!v){ showToast('Введите номер машины'); inp.focus(); return; }
+    if(!confirm('Добавить авто «'+v+'» на линию для «'+carrier+'»?')) return;
+    const date=todayKey();
+    if(!(fbRef&&fbConnected)){ showToast('Нет связи с облаком — отметка не сохранится'); return; }
+    fbRef.child(vehPath(date,carrier,v)).set({vehicle:v,carrier:carrier,ts:Date.now()})
+      .catch(function(){ showToast('Ошибка записи'); });
+    inp.value='';
+    showToast('Отмечено на линии: '+carrier+' — '+v);
+  }
 
   function saveVehicle(){
     const inp=document.getElementById('vehicleInput');
@@ -1582,6 +1639,8 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
   document.getElementById('vehCloseBtn').addEventListener('click',closeVehModal);
   document.getElementById('vehicleInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveVehicle(); } });
   document.getElementById('vehiclesCloseBtn').addEventListener('click',closeOwnerModal);
+  document.getElementById('ownerVehAddBtn').addEventListener('click',ownerAddVehicle);
+  document.getElementById('ownerVehInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ownerAddVehicle(); } });
   ['vehicleModal','ownerVehiclesModal'].forEach(function(id){
     document.getElementById(id).addEventListener('click',function(e){
       if(e.target.id!==id) return;
