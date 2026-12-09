@@ -345,7 +345,7 @@
     <label>Перевозчик</label><select id="tCarrier"><option value="">Все</option></select>
     <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
     <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
-    <p class="hint">С НДС 22%: налог = доход × 22/122. Своя ставка: доход × ставка/(100+ставка). Без НДС: налог = 22% от оплаты перевозчика.</p>
+    <p class="hint">С НДС 22%: налог = доход × 22/122. Своя ставка: доход × ставка/(100+ставка). Без НДС: налог = 22% от оплаты перевозчика + НДС с базы (оплата нам − оплата перевозчика × 1,22).</p>
     <div id="bulkTaxBox">
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
       <label>Заменить ставку во всех записях фильтра</label>
@@ -663,7 +663,7 @@ function calc(e){
   return {matTotal, carrPay, ourPay, income, fuelTotal, net};
 }
 
-/* Налог записи по её ставке (единая формула для отчёта, списка и налогов) */
+/* Налог записи по её ставке (единая формула для отчёта, списка, налогов и формы) */
 function taxOf(e){
   const income=num(e.income);
   if(e.taxMode==='vat22') return Math.round((income*22/122+Number.EPSILON)*100)/100;
@@ -671,7 +671,8 @@ function taxOf(e){
     const r=num(e.taxRate);
     return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
   }
-  // без НДС: старый налог (22% от оплаты перевозчика) + НДС с базы (оплата нам − (оплата перевозчику + 22%))
+  // без НДС (и записи без отметки): 22% от оплаты перевозчика
+  // + НДС с базы: оплата нам − (оплата перевозчику × 1,22), только если база положительная
   const ourPay=num(e.ourPay);
   const carrPay=num(e.carrPay);
   const d0=ourPay-carrPay*1.22;
@@ -712,11 +713,12 @@ function updateLiveCalc(){
     nt.className='value '+(netTax>=0?'positive':'negative');
   }
 }
-['fWeight','fMatPrice','fOurPrice','fCarrPrice','fFuelL','fFuelPrice','fCustomer','fMaterial','fTaxMode','fTaxRate'].forEach(id=>{...
+['fWeight','fMatPrice','fOurPrice','fCarrPrice','fFuelL','fFuelPrice','fCustomer','fMaterial','fTaxMode','fTaxRate'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',updateLiveCalc);el.addEventListener('change',updateLiveCalc);}});
 
 const fTaxModeEl=document.getElementById('fTaxMode');
 if(fTaxModeEl) fTaxModeEl.addEventListener('change',()=>{
   document.getElementById('fTaxRateBox').style.display=(fTaxModeEl.value==='custom')?'block':'none';
+  updateLiveCalc();
 });
 
 document.querySelectorAll('.role-card').forEach(card=>{card.addEventListener('click',()=>{
@@ -966,7 +968,7 @@ function renderTaxes(){
   let html='';
   let T={weight:0,sw:0,sn:0,vat:0,ost:0};
   data.forEach(e=>{
-        const income=num(e.income);
+    const income=num(e.income);
     const vat=taxOf(e);
     const label = e.taxMode==='vat22'?'НДС 22%':e.taxMode==='custom'?'своя '+fmt(num(e.taxRate))+'%':'без НДС · налог 22% от перев.';
     const sn=r2(income-vat), ost=r2(income-vat);
@@ -993,9 +995,8 @@ function exportTaxesCSV(){
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
   const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Сумма без НДС','Налог к уплате','Остаток'];
   const rows=data.map(e=>{
-        const income=num(e.income);
+    const income=num(e.income);
     const vat=taxOf(e);
-
     const sn=r2(income-vat);
     return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),sn,vat,r2(income-vat)];
   });
@@ -1605,7 +1606,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v27';
+  document.title='Учёт продаж · v28';
 })();
 </script>
 <script>
