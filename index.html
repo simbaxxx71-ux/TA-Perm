@@ -706,6 +706,8 @@ function updateLiveCalc(){
   const n=document.getElementById('cNet');n.textContent=fmt(c.net);n.className='value '+(c.net>=0?'':'negative');
   const nt=document.getElementById('cNetTax');
   if(nt){
+    e.ourPay=c.ourPay;   // итоговые суммы, а не цены за единицу
+    e.carrPay=c.carrPay;
     e.taxMode=(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):'';
     e.taxRate=(e.taxMode==='custom')?num(document.getElementById('fTaxRate')?.value):0;
     const netTax=num(c.income)-taxOf(e);
