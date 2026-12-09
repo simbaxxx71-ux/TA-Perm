@@ -1029,10 +1029,15 @@ function renderControl(){
   const hint=document.getElementById('controlHint');
   if(hint) hint.textContent='Показаны записи за '+day;
   if(!data.length){ box.innerHTML='<div class="empty">За этот день записей нет</div>'; return; }
+  let total=0;
+  data.forEach(e=>{ total+=num(e.income); });
+  total=Math.round((total+Number.EPSILON)*100)/100;
   box.innerHTML=data.map(e=>
     `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)} — <span style="color:${num(e.income)>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div></div>`
-  ).join('');
+  ).join('')
+  +`<div class="entry-card" style="background:rgba(34,197,94,.1);border-color:var(--success)"><div style="font-size:1rem;font-weight:700;display:flex;justify-content:space-between"><span>Итог за день</span><span style="color:${total>=0?'var(--success)':'var(--danger)'}">${fmt(total)} ₽</span></div><div class="meta" style="text-align:right">Записей: ${data.length}</div></div>`;
 }
+
 document.getElementById('applyControl').addEventListener('click',renderControl);
 document.getElementById('resetControl').addEventListener('click',()=>{const el=document.getElementById('cDate');if(el)el.value=isoLocal(new Date(Date.now()-86400000));renderControl();});
 
