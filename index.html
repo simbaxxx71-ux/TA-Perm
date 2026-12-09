@@ -119,6 +119,31 @@
     .vline .v-one{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
 
     @media print {
+  @page { size: A4 landscape; margin: 12mm 10mm; }
+  html, body { background:#fff !important; color:#000 !important; }
+  header, nav, #toast, #loginScreen, #vehiclesStrip,
+  #exportReportBtn, #printReportBtn,
+  #applyFilters, #resetFilters,
+  #exportTaxesBtn, #printTaxesBtn,
+  #applyTaxes, #resetTaxes { display:none !important; }
+  .screen { display:none !important; }
+  #screen-taxes { display:block !important; padding:0; max-width:none; margin:0; }
+  #screen-taxes .card {
+    background:#fff !important; border:1px solid #ccc !important;
+    color:#000 !important; box-shadow:none !important; padding:6px 8px; margin-bottom:6px;
+  }
+  #screen-taxes td, #screen-taxes th { color:#000 !important; }
+  #screen-taxes .report-scroll { overflow:visible !important; }
+  #screen-taxes .report-table { border:1px solid #000 !important; border-collapse:collapse; width:100%; font-size:8pt; }
+  #screen-taxes .report-table th, #screen-taxes .report-table td {
+    border:1px solid #000 !important; color:#000 !important; padding:2px 4px;
+  }
+  #screen-taxes .report-table th { background:#eee !important; font-size:7.5pt; }
+  #screen-taxes .report-table thead { display:table-header-group; }
+  #screen-taxes .report-table tr { break-inside:avoid; page-break-inside:avoid; }
+  #screen-taxes .lvl-total { background:#ddd !important; font-weight:bold; }
+}
+    @media print {
   @page { size: A4 portrait; margin: 12mm 10mm; }
   html, body { background:#fff !important; color:#000 !important; }
   header, nav, #toast, #loginScreen, #vehiclesStrip,
@@ -299,6 +324,37 @@
   <button type="button" class="btn btn-secondary" id="printReportBtn" style="margin-top:8px">🖨 Печать отчёта</button>
 </div>
 
+<div id="screen-taxes" class="screen">
+  <div class="card">
+    <h2>Налоги — фильтры</h2>
+    <div class="row">
+      <div><label>Дата с</label><input type="date" id="tDateFrom" /></div>
+      <div><label>Дата по</label><input type="date" id="tDateTo" /></div>
+    </div>
+    <label>Заказчик</label><select id="tCustomer"><option value="">Все</option></select>
+    <label>Материал</label><select id="tMaterial"><option value="">Все</option></select>
+    <label>Перевозчик</label><select id="tCarrier"><option value="">Все</option></select>
+    <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
+    <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
+    <p class="hint">Ставка берётся из записи: «С НДС 22%», «Без НДС» или своя. Без НДС = сумма без вычета, НДС = 0.</p>
+  </div>
+  <div class="card" style="padding:10px">
+    <div class="report-scroll">
+      <table class="report-table">
+        <thead><tr>
+          <th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>
+          <th class="num">Вес</th><th class="num">Цена</th>
+          <th class="num">Сумма с НДС</th><th class="num">Сумма без НДС</th>
+          <th class="num">НДС к уплате</th><th class="num">Остаток</th>
+        </tr></thead>
+        <tbody id="taxBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <button type="button" class="btn btn-success" id="exportTaxesBtn" style="margin-top:4px">Экспорт налогов (CSV)</button>
+  <button type="button" class="btn btn-secondary" id="printTaxesBtn" style="margin-top:8px">🖨 Печать налогов</button>
+</div>
+
 <div id="screen-lists" class="screen">
   <div class="card">
     <h2>Синхронизация</h2>
@@ -354,12 +410,13 @@
 <nav id="appNav" class="hidden">
   <button data-screen="input" id="navInput"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>Ввод</button>
   <button data-screen="list" id="navList"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Список</button>
+  <button data-screen="taxes" id="navTaxes"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5L5 19M6.5 6.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M14.5 17.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0"/></svg>Налоги</button>
   <button data-screen="report" id="navReport"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6m6 0h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10"/></svg>Отчёт</button>
   <button data-screen="lists" id="navLists"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>Списки</button>
 </nav>
 
 <script>
-const ROLES={owner:{name:'Владелец',canInput:true,canList:true,canReport:true,canLists:true,canClear:true,canExport:true,onlyOwn:false},carrier:{name:'Перевозчик',canInput:true,canList:true,canReport:true,canLists:false,canClear:false,canExport:false,onlyOwn:true},control:{name:'Контроль',canInput:false,canList:false,canReport:false,canLists:false,canClear:false,canExport:false,onlyOwn:false}};
+const ROLES={owner:{name:'Владелец',canInput:true,canList:true,canReport:true,canLists:true,canClear:true,canExport:true,canTaxes:true,onlyOwn:false},carrier:{name:'Перевозчик',canInput:true,canList:true,canReport:true,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:true},control:{name:'Контроль',canInput:false,canList:false,canReport:false,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:false}};
 let PASSWORDS={owner:'owner',carrier:'carrier',control:'control'};
 const PW_KEY='sales_app_passwords_v3';
 try{ const sp=JSON.parse(localStorage.getItem(PW_KEY)||'null'); if(sp) PASSWORDS={...PASSWORDS,...sp}; }catch(_){}
@@ -455,6 +512,7 @@ function connectFirebase(silent){
       renderList();
       if (document.getElementById('screen-report')?.classList.contains('active')) applyReport();
       if (document.getElementById('screen-control')?.classList.contains('active')) renderControl();
+      if (document.getElementById('screen-taxes')?.classList.contains('active')) renderTaxes();
       updateCount();
       applyingRemote = false;
       setSyncStatus(true, 'Онлайн · ' + room);
@@ -664,6 +722,8 @@ function enterApp(){
   const r=ROLES[currentRole];let badge=r.name;if(currentRole==='carrier'&&currentCarrier)badge+=': '+currentCarrier;
   document.getElementById('currentRoleBadge').textContent=badge;
   document.getElementById('navInput').disabled=!r.canInput;document.getElementById('navList').disabled=!r.canList;document.getElementById('navReport').disabled=!r.canReport;document.getElementById('navLists').disabled=!r.canLists;
+  const nt=document.getElementById('navTaxes');
+  if(nt){ nt.disabled=!r.canTaxes; nt.style.display=r.canTaxes?'flex':'none'; }
   const cb=document.getElementById('clearDataBtn');if(cb)cb.style.display=r.canClear?'block':'none';
   const ownCard=document.getElementById('ownerSettingsCard');
   if(ownCard) ownCard.style.display = (currentRole==='owner') ? 'block' : 'none';
@@ -695,11 +755,12 @@ function fillSelects(){
   fill('rCustomer',lists.customers,'Все');fill('rMaterial',lists.materials,'Все');fill('rCarrier',lists.carriers,'Все');
   fill('rPeriod',[...new Set(entries.map(e=>e.period).filter(Boolean))].sort(),'Все');
   fill('lCustomer',lists.customers,'Все');fill('lCarrier',lists.carriers,'Все');
+  fill('tCustomer',lists.customers,'Все');fill('tMaterial',lists.materials,'Все');fill('tCarrier',lists.carriers,'Все');
 }
 
 document.getElementById('entryForm').addEventListener('submit',e=>{
   e.preventDefault();if(!ROLES[currentRole]?.canInput)return;
-  const entry={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:document.getElementById('fDate').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value,carrier:(currentRole==='carrier'&&currentCarrier)?currentCarrier:document.getElementById('fCarrier').value,weight:num(document.getElementById('fWeight').value),matPrice:num(document.getElementById('fMatPrice').value),ourPrice:num(document.getElementById('fOurPrice').value),carrPrice:num(document.getElementById('fCarrPrice').value),fuelL:num(document.getElementById('fFuelL').value),fuelPrice:num(document.getElementById('fFuelPrice').value)||76,period:document.getElementById('fPeriod').value.trim(),doc:document.getElementById('fDoc').value.trim(),createdBy:currentRole,created:new Date().toISOString()};
+  const entry={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:document.getElementById('fDate').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value,carrier:(currentRole==='carrier'&&currentCarrier)?currentCarrier:document.getElementById('fCarrier').value,weight:num(document.getElementById('fWeight').value),matPrice:num(document.getElementById('fMatPrice').value),ourPrice:num(document.getElementById('fOurPrice').value),carrPrice:num(document.getElementById('fCarrPrice').value),fuelL:num(document.getElementById('fFuelL').value),fuelPrice:num(document.getElementById('fFuelPrice').value)||76,period:document.getElementById('fPeriod').value.trim(),doc:document.getElementById('fDoc').value.trim(),taxMode:(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):(arguments[0],entry?.taxMode||''),taxRate:(currentRole==='owner'&&document.getElementById('fTaxMode')?.value==='custom')?num(document.getElementById('fTaxRate')?.value):0,createdBy:currentRole,created:new Date().toISOString()};
   Object.assign(entry,calc(entry));
   if(editId){const i=entries.findIndex(x=>x.id===editId);if(i>=0)entries[i]=entry;editId=null;document.getElementById('submitBtn').textContent='Добавить запись';document.getElementById('cancelEditBtn').style.display='none';showToast('Обновлено');}
   else{entries.unshift(entry);showToast('Добавлено');}
@@ -708,9 +769,9 @@ document.getElementById('entryForm').addEventListener('submit',e=>{
   if(fbConnected&&fbRef){ fbRef.child('lists').set(lists).catch(()=>{}); }
   resetForm();renderList();fillSelects();
 });
-function resetForm(){document.getElementById('entryForm').reset();document.getElementById('fDate').value=today();document.getElementById('fFuelPrice').value=76;if(currentRole==='carrier'&&currentCarrier)document.getElementById('fCarrier').value=currentCarrier;updateLiveCalc();}
+function resetForm(){document.getElementById('entryForm').reset();document.getElementById('fDate').value=today();document.getElementById('fFuelPrice').value=76;const tm=document.getElementById('fTaxMode');if(tm)tm.value='';const trb=document.getElementById('fTaxRateBox');if(trb)trb.style.display='none';const trv=document.getElementById('fTaxRate');if(trv)trv.value='';if(currentRole==='carrier'&&currentCarrier)document.getElementById('fCarrier').value=currentCarrier;updateLiveCalc();}
 document.getElementById('cancelEditBtn').addEventListener('click',()=>{editId=null;document.getElementById('submitBtn').textContent='Добавить запись';document.getElementById('cancelEditBtn').style.display='none';resetForm();});
-function editEntry(id){if(!ROLES[currentRole]?.canInput)return;const e=entries.find(x=>x.id===id);if(!e)return;editId=id;document.getElementById('fDate').value=e.date;document.getElementById('fCustomer').value=e.customer;document.getElementById('fMaterial').value=e.material;document.getElementById('fCarrier').value=e.carrier;document.getElementById('fWeight').value=e.weight||'';document.getElementById('fMatPrice').value=e.matPrice||'';document.getElementById('fOurPrice').value=e.ourPrice||'';document.getElementById('fCarrPrice').value=e.carrPrice||'';document.getElementById('fFuelL').value=e.fuelL||'';document.getElementById('fFuelPrice').value=e.fuelPrice||76;document.getElementById('fPeriod').value=e.period||'';document.getElementById('fDoc').value=e.doc||'';document.getElementById('submitBtn').textContent='Сохранить';document.getElementById('cancelEditBtn').style.display='block';updateLiveCalc();switchScreen('input');}
+function editEntry(id){if(!ROLES[currentRole]?.canInput)return;const e=entries.find(x=>x.id===id);if(!e)return;editId=id;document.getElementById('fDate').value=e.date;document.getElementById('fCustomer').value=e.customer;document.getElementById('fMaterial').value=e.material;document.getElementById('fCarrier').value=e.carrier;document.getElementById('fWeight').value=e.weight||'';document.getElementById('fMatPrice').value=e.matPrice||'';document.getElementById('fOurPrice').value=e.ourPrice||'';document.getElementById('fCarrPrice').value=e.carrPrice||'';document.getElementById('fFuelL').value=e.fuelL||'';document.getElementById('fFuelPrice').value=e.fuelPrice||76;document.getElementById('fPeriod').value=e.period||'';document.getElementById('fDoc').value=e.doc||'';const tm2=document.getElementById('fTaxMode');if(tm2)tm2.value=e.taxMode||'';const trb2=document.getElementById('fTaxRateBox');if(trb2)trb2.style.display=(e.taxMode==='custom')?'block':'none';const tr2=document.getElementById('fTaxRate');if(tr2)tr2.value=(e.taxMode==='custom')?(e.taxRate||''):'';document.getElementById('submitBtn').textContent='Сохранить';document.getElementById('cancelEditBtn').style.display='block';updateLiveCalc();switchScreen('input');}
 function deleteEntry(id){if(!ROLES[currentRole]?.canInput)return;if(!confirm('Удалить?'))return;entries=entries.filter(x=>x.id!==id);save(true);removeEntryFromFirebase(id);renderList();showToast('Удалено');}
 
 function renderList(){
@@ -734,9 +795,10 @@ function renderList(){
     const moneyLine = isCarrier
       ? ''
       : `<div class="money">Доход: <span style="color:${e.income>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div>`;
+    const taxLabel = e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
     const periodLine = isCarrier
       ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
-      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${e.period||'—'}</div>`;
+      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${e.period||'—'}${taxLabel}</div>`;
     return `<div class="entry-card">
       <div class="top"><div><div class="customer">${e.customer}</div><div class="meta">${e.material} · ${e.carrier}</div></div><div class="date">${e.date}</div></div>
       ${periodLine}
@@ -802,6 +864,73 @@ function applyReport(){
 document.getElementById('applyFilters').addEventListener('click',applyReport);
 document.getElementById('resetFilters').addEventListener('click',()=>{['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');applyReport();});
 
+/* ---------- Налоги: таблица для владельца ---------- */
+function getTaxFilteredData(){
+  const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const from=_g('tDateFrom'),to=_g('tDateTo'),cust=_g('tCustomer'),mat=_g('tMaterial'),carr=_g('tCarrier');
+  return entries.filter(e=>{
+    if(from&&e.date<from)return false;
+    if(to&&e.date>to)return false;
+    if(cust&&e.customer!==cust)return false;
+    if(mat&&e.material!==mat)return false;
+    if(carr&&e.carrier!==carr)return false;
+    return true;
+  });
+}
+function renderTaxes(){
+  const tbody=document.getElementById('taxBody');
+  if(!tbody) return;
+  const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  let html='';
+  let T={weight:0,sw:0,sn:0,vat:0,ost:0};
+  data.forEach(e=>{
+    const rate = e.taxMode==='vat22' ? 22 : (e.taxMode==='custom' ? num(e.taxRate) : 0);
+    const sw = num(e.ourPay);
+    const sn = rate>0 ? sw/(1+rate/100) : sw;
+    const snR = r2(sn);
+    const vat = r2(sw-snR);
+    const ost = r2(num(e.income)-vat);
+    T.weight+=num(e.weight);T.sw+=sw;T.sn+=snR;T.vat+=vat;T.ost+=ost;
+    const modeLabel = e.taxMode==='vat22'?'НДС '+fmt(rate)+'%':e.taxMode==='custom'?'своя '+fmt(rate)+'%':'без НДС';
+    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(modeLabel)+'</div></td>'
+      +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
+      +'<td class="num">'+fmt(sw)+'</td><td class="num">'+fmt(snR)+'</td>'
+      +'<td class="num">'+fmt(vat)+'</td>'
+      +'<td class="num" style="color:'+(ost>=0?'var(--success)':'var(--danger)')+'">'+fmt(ost)+'</td></tr>';
+  });
+  html+='<tr class="lvl-total"><td colspan="4">ИТОГО ('+data.length+' зап.)</td>'
+    +'<td class="num">'+fmt(r2(T.weight))+'</td><td></td>'
+    +'<td class="num">'+fmt(r2(T.sw))+'</td><td class="num">'+fmt(r2(T.sn))+'</td>'
+    +'<td class="num">'+fmt(r2(T.vat))+'</td>'
+    +'<td class="num">'+fmt(r2(T.ost))+'</td></tr>';
+  tbody.innerHTML=html||'<tr><td colspan="10" class="empty">Нет данных</td></tr>';
+}
+function exportTaxesCSV(){
+  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
+  const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Сумма с НДС','Сумма без НДС','НДС к уплате','Остаток'];
+  const rows=data.map(e=>{
+    const rate=e.taxMode==='vat22'?22:(e.taxMode==='custom'?num(e.taxRate):0);
+    const sw=num(e.ourPay);const sn=r2(rate>0?sw/(1+rate/100):sw);const vat=r2(sw-sn);const ost=r2(num(e.income)-vat);
+    return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(sw),sn,vat,ost];
+  });
+  const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='nalogi_'+today()+'.csv'; a.click();
+  showToast('Выгружено записей: '+data.length);
+}
+document.getElementById('applyTaxes').addEventListener('click',renderTaxes);
+document.getElementById('resetTaxes').addEventListener('click',()=>{['tDateFrom','tDateTo','tCustomer','tMaterial','tCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderTaxes();});
+document.getElementById('exportTaxesBtn').addEventListener('click',exportTaxesCSV);
+document.getElementById('printTaxesBtn').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
+  renderTaxes();
+  setTimeout(()=>window.print(),150);
+});
+
 document.getElementById('printReportBtn').addEventListener('click',()=>{
   if(!ROLES[currentRole]?.canReport){showToast('Нет прав');return;}
   applyReport();
@@ -855,6 +984,7 @@ function switchScreen(name){
   const r=ROLES[currentRole];if(!r)return;
   if(name==='input'&&!r.canInput)return;
   if(name==='list'&&!r.canList)return;
+  if(name==='taxes'&&!r.canTaxes)return;
   if(name==='report'&&!r.canReport)return;
   if(name==='lists'&&!r.canLists)return;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -863,11 +993,12 @@ function switchScreen(name){
   const nb=document.querySelector(`nav button[data-screen="${name}"]`);if(nb)nb.classList.add('active');
   if(name==='list')renderList();
   if(name==='report')applyReport();
+  if(name==='taxes')renderTaxes();
   if(name==='lists')renderLists();
   if(name==='control')renderControl();
 }
 document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>switchScreen(btn.dataset.screen)));
-window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY||e.key===LISTS_KEY){if(e.key===STORAGE_KEY&&e.newValue)try{entries=JSON.parse(e.newValue);}catch(_){}if(e.key===LISTS_KEY&&e.newValue)try{lists=JSON.parse(e.newValue);}catch(_){}fillSelects();renderList();if(document.getElementById('screen-report')?.classList.contains('active'))applyReport();if(document.getElementById('screen-control')?.classList.contains('active'))renderControl();updateCount();}});
+window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY||e.key===LISTS_KEY){if(e.key===STORAGE_KEY&&e.newValue)try{entries=JSON.parse(e.newValue);}catch(_){}if(e.key===LISTS_KEY&&e.newValue)try{lists=JSON.parse(e.newValue);}catch(_){}fillSelects();renderList();if(document.getElementById('screen-report')?.classList.contains('active'))applyReport();if(document.getElementById('screen-control')?.classList.contains('active'))renderControl();if(document.getElementById('screen-taxes')?.classList.contains('active'))renderTaxes();updateCount();}});
 document.getElementById('fDate').value=today();updateLiveCalc();
 
 // Reconnect button
@@ -1005,9 +1136,10 @@ function renderList(){
     const moneyLine=isCarrier
       ? ''
       : `<div class="money">Доход: <span style="color:${e.income>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div>`;
+    const taxLabel=e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
     const periodLine=isCarrier
       ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
-      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${esc(e.period)||'—'}</div>`;
+      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${esc(e.period)||'—'}${taxLabel}</div>`;
     return `<div class="entry-card">
       <div class="top"><div><div class="customer">${esc(e.customer)}</div><div class="meta">${esc(e.material)} · ${esc(e.carrier)}</div></div><div class="date">${esc(e.date)}</div></div>
       ${periodLine}
@@ -1037,7 +1169,6 @@ function renderControl(){
   ).join('')
   +`<div class="entry-card" style="background:rgba(34,197,94,.1);border-color:var(--success)"><div style="font-size:1rem;font-weight:700;display:flex;justify-content:space-between"><span>Итог за день</span><span style="color:${total>=0?'var(--success)':'var(--danger)'}">${fmt(total)} ₽</span></div><div class="meta" style="text-align:right">Записей: ${data.length}</div></div>`;
 }
-
 document.getElementById('applyControl').addEventListener('click',renderControl);
 document.getElementById('resetControl').addEventListener('click',()=>{const el=document.getElementById('cDate');if(el)el.value=isoLocal(new Date(Date.now()-86400000));renderControl();});
 
@@ -1347,7 +1478,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v23';
+  document.title='Учёт продаж · v24';
 })();
 </script>
 <script>
@@ -1605,113 +1736,4 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     const inp=document.getElementById('vehicleInput');
     const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
     if(!v){ showToast('Введите номер машины'); inp.focus(); return; }
-    if(!(currentRole==='carrier'&&currentCarrier)) return;
-    if(!confirm('Проверьте номер: «'+v+'»\nВсё верно — «OK». Ошиблись — «Отмена» и введите заново.')) { inp.focus(); return; }
-    addVehicle(v);
-    inp.value='';
-    renderVehChips();
-    updateVehBtn();
-    closeVehModal();
-    showToast('Отмечено на линии: '+v);
-  }
-
-  window.ownerVehDel=function(path){
-    if(currentRole!=='owner') return;
-    if(!confirm('Удалить этот номер из реестра «На линии»?')) return;
-    if(fbRef&&fbConnected){
-      fbRef.child(path).remove().catch(function(){ showToast('Ошибка удаления'); });
-    }
-    const pp=path.split('/');
-    try{ if(vehAll&&vehAll[pp[1]]&&vehAll[pp[1]][pp[2]]){ delete vehAll[pp[1]][pp[2]][pp[3]]; renderVehiclesModal(); updateVehiclesStrip(); } }catch(_){}
-    showToast('Отметка удалена');
-  };
-
-  function renderVehiclesModal(){
-    const date=todayKey();
-    const day=(vehAll&&vehAll[date])||{};
-    const byCarrier={};
-    Object.keys(day).forEach(function(c){
-      const recs=day[c]||{};
-      Object.keys(recs).forEach(function(k){
-        const r=recs[k]; if(!r||!r.vehicle) return;
-        let name=r.carrier||c;
-        try{ name=decodeURIComponent(name); }catch(_){}
-        if(!byCarrier[name]) byCarrier[name]={};
-        const up=r.vehicle.toUpperCase();
-        if(!byCarrier[name][up]) byCarrier[name][up]={v:r.vehicle,ts:0,path:'vehicles/'+date+'/'+c+'/'+k};
-        if((r.ts||0)>byCarrier[name][up].ts) byCarrier[name][up].ts=r.ts||0;
-      });
-    });
-    const names=Object.keys(byCarrier).sort(function(a,b){return a.localeCompare(b,'ru');});
-    let cars=0, last=0;
-    names.forEach(function(n){ Object.keys(byCarrier[n]).forEach(function(u){ cars++; const t2=byCarrier[n][u].ts; if(t2>last) last=t2; }); });
-    document.getElementById('vehiclesSummary').textContent='На линии: '+names.length+' '+plural(names.length,'перевозчик','перевозчика','перевозчиков')+', '+cars+' '+plural(cars,'авто','авто','авто');
-    const box=document.getElementById('vehiclesList');
-    if(!names.length){ box.innerHTML='<div class="empty" style="padding:20px">Сегодня отметок нет</div>'; return; }
-    box.innerHTML=names.map(function(n){
-      const vs=Object.values(byCarrier[n]).sort(function(a,b){return b.ts-a.ts;});
-      const t2=Math.max.apply(null,vs.map(function(x){return x.ts;}));
-      const time=t2?new Date(t2).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
-      return '<div class="vline"><div class="v-top"><span class="v-name">'+esc(n)+'</span><span class="v-time">'+time+'</span></div><div class="v-chips">'+vs.map(function(x){return '<span class="v-one">'+esc(x.v)+'<button class="v-del" title="Удалить отметку" onclick="ownerVehDel(\''+x.path+'\')">&times;</button></span>';}).join('')+'</div></div>';
-    }).join('');
-  }
-
-  function vehAfterLogin(){
-    const btn=document.getElementById('vehiclesBtn');
-    if(currentRole==='carrier'&&currentCarrier){
-      btn.classList.remove('hidden');
-      updateVehBtn();
-      const nums=numbersToday();
-      if(!nums.length && !wasPromptedToday()){
-        markPrompted();
-        openVehModal();
-      }
-    } else if(currentRole==='owner'){
-      btn.classList.remove('hidden');
-      btn.textContent='🚚 На линии';
-    }
-    updateVehiclesStrip();
-  }
-
-  const _enterApp=enterApp;
-  window.enterApp=function(){ _enterApp(); vehAfterLogin(); };
-  const _connectFB=connectFirebase;
-  window.connectFirebase=function(silent){
-    _connectFB(silent);
-    if(fbRef&&fbConnected){
-      fbRef.child('vehicles').on('value',function(s){
-        vehAll=s.val()||{};
-        const m=document.getElementById('ownerVehiclesModal');
-        if(currentRole==='owner'&&m&&!m.classList.contains('hidden')) renderVehiclesModal();
-        updateVehiclesStrip();
-      });
-      queueFlush();
-    }
-  };
-
-  document.getElementById('vehiclesBtn').addEventListener('click',function(){
-    if(currentRole==='owner') openOwnerModal();
-    else if(currentRole==='carrier') openVehModal();
-  });
-  document.getElementById('vehicleSaveBtn').addEventListener('click',saveVehicle);
-  document.getElementById('vehCloseBtn').addEventListener('click',closeVehModal);
-  document.getElementById('vehicleInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveVehicle(); } });
-  document.getElementById('vehiclesCloseBtn').addEventListener('click',closeOwnerModal);
-  document.getElementById('ownerVehAddBtn').addEventListener('click',ownerAddVehicle);
-  document.getElementById('ownerVehInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ownerAddVehicle(); } });
-  ['vehicleModal','ownerVehiclesModal'].forEach(function(id){
-    document.getElementById(id).addEventListener('click',function(e){
-      if(e.target.id!==id) return;
-      if(id==='vehicleModal') closeVehModal(); else closeOwnerModal();
-    });
-  });
-  document.getElementById('logoutBtn').addEventListener('click',function(){
-    closeVehModal(); closeOwnerModal();
-    document.getElementById('vehiclesBtn').classList.add('hidden');
-    const strip=document.getElementById('vehiclesStrip');
-    if(strip) strip.classList.add('hidden');
-  });
-})();
-</script>
-</body>
-</html>
+    if(!(currentRole==='carrier
