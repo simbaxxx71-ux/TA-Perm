@@ -169,7 +169,8 @@
       body.print-taxes #screen-taxes .report-table tr { break-inside:avoid; page-break-inside:avoid; }
       body.print-taxes #screen-taxes .lvl-total { background:#ddd !important; font-weight:bold; }
       body.print-taxes #exportTaxesBtn, body.print-taxes #printTaxesBtn,
-      body.print-taxes #applyTaxes, body.print-taxes #resetTaxes { display:none !important; }
+      body.print-taxes #applyTaxes, body.print-taxes #resetTaxes,
+      body.print-taxes #bulkTaxBox { display:none !important; }
     }
   </style>
 </head>
@@ -344,21 +345,23 @@
     <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
     <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
     <p class="hint">С НДС 22%: налог = доход × 22/122. Своя ставка: доход × ставка/(100+ставка). Без НДС: налог = 22% от оплаты перевозчика.</p>
-    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
-    <label>Заменить ставку во всех записях фильтра</label>
-    <div class="row">
-      <div>
-        <select id="tBulkMode">
-          <option value="">Режим налога…</option>
-          <option value="vat22">С НДС 22%</option>
-          <option value="none">Без НДС</option>
-          <option value="custom">Своя ставка</option>
-        </select>
+    <div id="bulkTaxBox">
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+      <label>Заменить ставку во всех записях фильтра</label>
+      <div class="row">
+        <div>
+          <select id="tBulkMode">
+            <option value="">Режим налога…</option>
+            <option value="vat22">С НДС 22%</option>
+            <option value="none">Без НДС</option>
+            <option value="custom">Своя ставка</option>
+          </select>
+        </div>
+        <div id="tBulkRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="tBulkRate" step="0.01" min="0" max="100" placeholder="0" style="margin-bottom:0" /></div>
       </div>
-      <div id="tBulkRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="tBulkRate" step="0.01" min="0" max="100" placeholder="0" style="margin-bottom:0" /></div>
+      <button type="button" class="btn btn-danger" id="applyBulkTax" style="margin-top:8px">Заменить ставку</button>
+      <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Только владелец.</p>
     </div>
-    <button type="button" class="btn btn-danger" id="applyBulkTax" style="margin-top:8px">Заменить ставку</button>
-    <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Только владелец.</p>
   </div>
   <div class="card" style="padding:10px">
     <div class="report-scroll">
@@ -659,6 +662,18 @@ function calc(e){
   return {matTotal, carrPay, ourPay, income, fuelTotal, net};
 }
 
+/* Налог записи по её ставке (единая формула для отчёта, списка и налогов) */
+function taxOf(e){
+  const income=num(e.income);
+  if(e.taxMode==='vat22') return Math.round((income*22/122+Number.EPSILON)*100)/100;
+  if(e.taxMode==='custom'){
+    const r=num(e.taxRate);
+    return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
+  }
+  // без НДС (и записи без отметки): 22% от оплаты перевозчика
+  return Math.round((num(e.carrPay)*22/100+Number.EPSILON)*100)/100;
+}
+
 function recalculateAll(){
   let changed=false;
   entries = entries.map(e=>{
@@ -822,9 +837,10 @@ function renderList(){
   const canEdit=ROLES[currentRole]?.canInput;
   const isCarrier = currentRole==='carrier';
   box.innerHTML=data.map(e=>{
+    const netIncome=num(e.income)-taxOf(e);
     const moneyLine = isCarrier
       ? ''
-      : `<div class="money">Доход: <span style="color:${e.income>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div>`;
+      : `<div class="money">Доход: <span style="color:${netIncome>=0?'var(--success)':'var(--danger)'}">${fmt(netIncome)} ₽</span></div>`;
     const taxLabel = e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
     const periodLine = isCarrier
       ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
@@ -914,37 +930,39 @@ function getTaxFilteredData(){
 function renderTaxes(){
   const tbody=document.getElementById('taxBody');
   if(!tbody) return;
+  const isOwner=(currentRole==='owner');
+  const bBox=document.getElementById('bulkTaxBox');
+  if(bBox) bBox.style.display=isOwner?'block':'none';
+  const thead=document.querySelector('#screen-taxes .report-table thead tr');
+  if(thead) thead.innerHTML='<th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>'
+    +'<th class="num">Вес</th><th class="num">Цена</th>'
+    +'<th class="num">Доход (с НДС)</th>'
+    +(isOwner?'<th class="num">Сумма без НДС</th>':'')
+    +'<th class="num">Налог к уплате</th><th class="num">Остаток</th>';
   const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
   let html='';
   let T={weight:0,sw:0,sn:0,vat:0,ost:0};
   data.forEach(e=>{
-    const income = num(e.income);
-    let vat = 0;
-    let label = '';
-    if(e.taxMode==='vat22'){
-      vat = r2(income*22/122);
-      label = 'НДС 22%';
-    } else if(e.taxMode==='custom'){
-      const rt = num(e.taxRate);
-      vat = rt>0 ? r2(income*rt/(100+rt)) : 0;
-      label = 'своя '+fmt(rt)+'%';
-    } else {
-      vat = r2(num(e.carrPay)*22/100);
-      label = 'без НДС · налог 22% от перев.';
-    }
-    const sn = r2(income - vat);
-    const ost = r2(income - vat);
+    const income=num(e.income);
+    let vat=0, label='';
+    if(e.taxMode==='vat22'){ vat=r2(income*22/122); label='НДС 22%'; }
+    else if(e.taxMode==='custom'){ const rt=num(e.taxRate); vat=rt>0?r2(income*rt/(100+rt)):0; label='своя '+fmt(rt)+'%'; }
+    else { vat=r2(num(e.carrPay)*22/100); label='без НДС · налог 22% от перев.'; }
+    const sn=r2(income-vat), ost=r2(income-vat);
     T.weight+=num(e.weight);T.sw+=income;T.sn+=sn;T.vat+=vat;T.ost+=ost;
-    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
+    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td>'
+      +'<td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
       +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
-      +'<td class="num">'+fmt(income)+'</td><td class="num">'+fmt(sn)+'</td>'
+      +'<td class="num">'+fmt(income)+'</td>'
+      +(isOwner?'<td class="num">'+fmt(sn)+'</td>':'')
       +'<td class="num">'+fmt(vat)+'</td>'
       +'<td class="num" style="color:'+(ost>=0?'var(--success)':'var(--danger)')+'">'+fmt(ost)+'</td></tr>';
   });
   html+='<tr class="lvl-total"><td colspan="4">ИТОГО ('+data.length+' зап.)</td>'
     +'<td class="num">'+fmt(r2(T.weight))+'</td><td></td>'
-    +'<td class="num">'+fmt(r2(T.sw))+'</td><td class="num">'+fmt(r2(T.sn))+'</td>'
+    +'<td class="num">'+fmt(r2(T.sw))+'</td>'
+    +(isOwner?'<td class="num">'+fmt(r2(T.sn))+'</td>':'')
     +'<td class="num">'+fmt(r2(T.vat))+'</td>'
     +'<td class="num">'+fmt(r2(T.ost))+'</td></tr>';
   tbody.innerHTML=html||'<tr><td colspan="10" class="empty">Нет данных</td></tr>';
@@ -1196,7 +1214,7 @@ window.__checkPass=async function(pass,expected){
   });
 })();
 
-/* ---------- 4. Список: экранирование + перевозчик не трогает записи владельца ---------- */
+/* ---------- 4. Список: экранирование + доход за вычетом налога ---------- */
 function renderList(){
   const box=document.getElementById('entryList');
   if(!box) return;
@@ -1215,9 +1233,10 @@ function renderList(){
   const isCarrier=currentRole==='carrier';
   const canTouch=e=>ROLES[currentRole]?.canInput&&(!isCarrier||e.createdBy!=='owner');
   box.innerHTML=data.map(e=>{
+    const netIncome=num(e.income)-taxOf(e);
     const moneyLine=isCarrier
       ? ''
-      : `<div class="money">Доход: <span style="color:${e.income>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div>`;
+      : `<div class="money">Доход: <span style="color:${netIncome>=0?'var(--success)':'var(--danger)'}">${fmt(netIncome)} ₽</span></div>`;
     const taxLabel=e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
     const periodLine=isCarrier
       ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
@@ -1232,7 +1251,7 @@ function renderList(){
   }).join('');
 }
 
-/* ---------- 4а. Контроль: выбор дня + итог за день ---------- */
+/* ---------- 4а. Контроль: день + итог за день (доход минус налог) ---------- */
 function renderControl(){
   const box=document.getElementById('controlList');
   if(!box) return;
@@ -1244,11 +1263,12 @@ function renderControl(){
   if(hint) hint.textContent='Показаны записи за '+day;
   if(!data.length){ box.innerHTML='<div class="empty">За этот день записей нет</div>'; return; }
   let total=0;
-  data.forEach(e=>{ total+=num(e.income); });
+  data.forEach(e=>{ total+=num(e.income)-taxOf(e); });
   total=Math.round((total+Number.EPSILON)*100)/100;
-  box.innerHTML=data.map(e=>
-    `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)} — <span style="color:${num(e.income)>=0?'var(--success)':'var(--danger)'}">${fmt(e.income)} ₽</span></div></div>`
-  ).join('')
+  box.innerHTML=data.map(e=>{
+    const net=num(e.income)-taxOf(e);
+    return `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)} — <span style="color:${net>=0?'var(--success)':'var(--danger)'}">${fmt(net)} ₽</span></div></div>`;
+  }).join('')
   +`<div class="entry-card" style="background:rgba(34,197,94,.1);border-color:var(--success)"><div style="font-size:1rem;font-weight:700;display:flex;justify-content:space-between"><span>Итог за день</span><span style="color:${total>=0?'var(--success)':'var(--danger)'}">${fmt(total)} ₽</span></div><div class="meta" style="text-align:right">Записей: ${data.length}</div></div>`;
 }
 document.getElementById('applyControl').addEventListener('click',renderControl);
@@ -1265,7 +1285,7 @@ function renderLists(){
   });
 }
 
-/* ---------- 6. Отчёт: только доход в таблице ---------- */
+/* ---------- 6. Отчёт: доход за вычетом налога ---------- */
 function applyReport(){
   const data=getFilteredData();lastFilteredData=data;
   let tw=0,toP=0,tcP=0,ti=0,tn=0,tt=0;
@@ -1316,18 +1336,6 @@ function applyReport(){
       `<td class="num">${fmt(grand.income)}</td></tr>`;
   }
   tbody.innerHTML=html||'<tr><td colspan="2" class="empty">Нет данных</td></tr>';
-}
-
-/* Налог записи по её ставке (единая формула для отчёта и налогов) */
-function taxOf(e){
-  const income=num(e.income);
-  if(e.taxMode==='vat22') return Math.round((income*22/122+Number.EPSILON)*100)/100;
-  if(e.taxMode==='custom'){
-    const r=num(e.taxRate);
-    return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
-  }
-  // без НДС (и записи без отметки): 22% от оплаты перевозчика
-  return Math.round((num(e.carrPay)*22/100+Number.EPSILON)*100)/100;
 }
 
 /* ---------- 7. Сохранение паролей: в облако уходит только хэш ---------- */
@@ -1579,7 +1587,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v26';
+  document.title='Учёт продаж · v27';
 })();
 </script>
 <script>
@@ -1796,7 +1804,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
       }, 2000);
     }
   }
-   function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
+  function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
 
   /* Владелец: выбор перевозчика и добавление авто в его реестр */
   function fillOwnerVehCarrier(){
@@ -1920,7 +1928,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
       queueFlush();
     }
   };
-  
+
   document.getElementById('vehiclesBtn').addEventListener('click',function(){
     if(currentRole==='owner') openOwnerModal();
     else if(currentRole==='carrier') openVehModal();
@@ -1947,4 +1955,3 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
 </script>
 </body>
 </html>
-
