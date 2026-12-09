@@ -1279,17 +1279,70 @@ window.normDate=normDate;
     ['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');
     applyReport();
   });
+
+  /* Печать у владельца: полная таблица (вес, оплаты, итог, доход) */
+  function applyReportPrint(){
+    if(currentRole==='carrier'){ applyReport(); return; }
+    const th=document.querySelector('#screen-report .report-table thead tr');
+    if(th) th.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
+      +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
+      +'<th class="num">Итог − ДТ</th><th class="num">Доход</th>';
+    const data=getFilteredData(); lastFilteredData=data;
+    const tree=buildHierarchy(data);
+    const tbody=document.getElementById('hierBody');
+    let html='';
+    let grand={weight:0,ourPay:0,carrPay:0,net:0,income:0};
+    const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.net&&!o.income;
+    const round2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+    Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{
+      Object.keys(tree[carrier]).sort().forEach(period=>{
+        Object.keys(tree[carrier][period]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(customer=>{
+          const mats=Object.keys(tree[carrier][period][customer]).filter(m=>{
+            const n=tree[carrier][period][customer][m];
+            return m&&m!=='—'&&!isZ(n);
+          }).sort((a,b)=>a.localeCompare(b,'ru'));
+          mats.forEach(material=>{
+            const n=tree[carrier][period][customer][material];
+            n.weight=round2(n.weight);n.ourPay=round2(n.ourPay);n.carrPay=round2(n.carrPay);
+            n.net=round2(n.net);n.income=round2(n.income);
+            grand.weight+=n.weight;grand.ourPay+=n.ourPay;grand.carrPay+=n.carrPay;
+            grand.net+=n.net;grand.income+=n.income;
+            const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
+            html+='<tr class="lvl-material"><td>'+esc(label)+'</td>'
+              +'<td class="num">'+fmt(n.weight)+'</td>'
+              +'<td class="num">'+fmt(n.ourPay)+'</td>'
+              +'<td class="num">'+fmt(n.carrPay)+'</td>'
+              +'<td class="num">'+fmt(n.net)+'</td>'
+              +'<td class="num">'+fmt(n.income)+'</td></tr>';
+          });
+        });
+      });
+    });
+    grand.weight=round2(grand.weight);grand.ourPay=round2(grand.ourPay);
+    grand.carrPay=round2(grand.carrPay);grand.net=round2(grand.net);grand.income=round2(grand.income);
+    if(!isZ(grand)){
+      html+='<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>'
+        +'<td class="num">'+fmt(grand.weight)+'</td>'
+        +'<td class="num">'+fmt(grand.ourPay)+'</td>'
+        +'<td class="num">'+fmt(grand.carrPay)+'</td>'
+        +'<td class="num">'+fmt(grand.net)+'</td>'
+        +'<td class="num">'+fmt(grand.income)+'</td></tr>';
+    }
+    tbody.innerHTML=html||'<tr><td colspan="6" class="empty">Нет данных</td></tr>';
+  }
+
   document.getElementById('printReportBtn').addEventListener('click',function(){
     if(!ROLES[currentRole]?.canReport){showToast('Нет прав');return;}
-    applyReport();
+    if(currentRole==='carrier'){ applyReport(); } else { applyReportPrint(); }
     setTimeout(()=>window.print(),150);
+    window.onafterprint=function(){ if(currentRole&&currentRole!=='carrier') applyReport(); };
   });
   document.getElementById('exportReportBtn').addEventListener('click',function(){
     if(!ROLES[currentRole]?.canExport){showToast('Нет прав');return;}
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v22';
+  document.title='Учёт продаж · v23';
 })();
 </script>
 <script>
