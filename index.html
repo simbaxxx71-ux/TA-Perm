@@ -964,44 +964,40 @@ function renderTaxes(){
   if(thead) thead.innerHTML='<th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>'
     +'<th class="num">Вес</th><th class="num">Цена</th>'
     +'<th class="num">Доход (с НДС)</th>'
-    +(isOwner?'<th class="num">Сумма без НДС</th>':'')
     +'<th class="num">Налог к уплате</th><th class="num">Остаток</th>';
   const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
   let html='';
-  let T={weight:0,sw:0,sn:0,vat:0,ost:0};
+  let T={weight:0,sw:0,vat:0,ost:0};
   data.forEach(e=>{
     const income=num(e.income);
     const vat=taxOf(e);
     const label = e.taxMode==='vat22'?'НДС 22%':e.taxMode==='custom'?'своя '+fmt(num(e.taxRate))+'%':'без НДС · налог 22% от перев.';
-    const sn=r2(income-vat), ost=r2(income-vat);
-    T.weight+=num(e.weight);T.sw+=income;T.sn+=sn;T.vat+=vat;T.ost+=ost;
+    const ost=r2(income-vat);
+    T.weight+=num(e.weight);T.sw+=income;T.vat+=vat;T.ost+=ost;
     html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td>'
       +'<td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
       +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
       +'<td class="num">'+fmt(income)+'</td>'
-      +(isOwner?'<td class="num">'+fmt(sn)+'</td>':'')
       +'<td class="num">'+fmt(vat)+'</td>'
       +'<td class="num" style="color:'+(ost>=0?'var(--success)':'var(--danger)')+'">'+fmt(ost)+'</td></tr>';
   });
   html+='<tr class="lvl-total"><td colspan="4">ИТОГО ('+data.length+' зап.)</td>'
     +'<td class="num">'+fmt(r2(T.weight))+'</td><td></td>'
     +'<td class="num">'+fmt(r2(T.sw))+'</td>'
-    +(isOwner?'<td class="num">'+fmt(r2(T.sn))+'</td>':'')
     +'<td class="num">'+fmt(r2(T.vat))+'</td>'
     +'<td class="num">'+fmt(r2(T.ost))+'</td></tr>';
-  tbody.innerHTML=html||'<tr><td colspan="10" class="empty">Нет данных</td></tr>';
+  tbody.innerHTML=html||'<tr><td colspan="9" class="empty">Нет данных</td></tr>';
 }
 function exportTaxesCSV(){
   if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
   const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
-  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Сумма без НДС','Налог к уплате','Остаток'];
+  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Налог к уплате','Остаток'];
   const rows=data.map(e=>{
     const income=num(e.income);
     const vat=taxOf(e);
-    const sn=r2(income-vat);
-    return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),sn,vat,r2(income-vat)];
+    return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),vat,r2(income-vat)];
   });
   const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
@@ -1323,6 +1319,11 @@ function applyReport(){
   if(showTax){ document.getElementById('sTaxRep').textContent=fmt(tt)+' ₽'; }
   document.getElementById('sCount').textContent=data.length;
 
+  const thead=document.querySelector('#screen-report .report-table thead tr');
+  if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
+    +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
+    +'<th class="num">Итог − ДТ</th><th class="num">Доход</th>';
+
   const tree=buildHierarchy(data);
   const tbody=document.getElementById('hierBody');
   let html='';
@@ -1344,8 +1345,12 @@ function applyReport(){
           grand.weight+=n.weight;grand.ourPay+=n.ourPay;grand.carrPay+=n.carrPay;
           grand.net+=n.net;grand.income+=n.income;
           const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
-          html+=`<tr class="lvl-material"><td>${esc(label)}</td>`+
-            `<td class="num">${fmt(n.income)}</td></tr>`;
+          html+='<tr class="lvl-material"><td>'+esc(label)+'</td>'
+            +'<td class="num">'+fmt(n.weight)+'</td>'
+            +'<td class="num">'+fmt(n.ourPay)+'</td>'
+            +'<td class="num">'+fmt(n.carrPay)+'</td>'
+            +'<td class="num">'+fmt(n.net)+'</td>'
+            +'<td class="num">'+fmt(n.income)+'</td></tr>';
         });
       });
     });
@@ -1354,10 +1359,14 @@ function applyReport(){
   grand.weight=round2(grand.weight);grand.ourPay=round2(grand.ourPay);
   grand.carrPay=round2(grand.carrPay);grand.net=round2(grand.net);grand.income=round2(grand.income);
   if(!isZ(grand)){
-    html+=`<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>`+
-      `<td class="num">${fmt(grand.income)}</td></tr>`;
+    html+='<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>'
+      +'<td class="num">'+fmt(grand.weight)+'</td>'
+      +'<td class="num">'+fmt(grand.ourPay)+'</td>'
+      +'<td class="num">'+fmt(grand.carrPay)+'</td>'
+      +'<td class="num">'+fmt(grand.net)+'</td>'
+      +'<td class="num">'+fmt(grand.income)+'</td></tr>';
   }
-  tbody.innerHTML=html||'<tr><td colspan="2" class="empty">Нет данных</td></tr>';
+  tbody.innerHTML=html||'<tr><td colspan="6" class="empty">Нет данных</td></tr>';
 }
 
 /* ---------- 7. Сохранение паролей: в облако уходит только хэш ---------- */
@@ -1470,7 +1479,7 @@ window.normDate=normDate;
       const rC=document.getElementById('rCarrier'); if(rC) rC.disabled=false;
       document.querySelectorAll('#screen-report .summary-card.print-empty').forEach(function(c){c.classList.remove('print-empty');});
       const th=document.querySelector('#screen-report .report-table thead tr');
-      if(th) th.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th><th class="num">Доход</th>';
+            if(th) th.innerHTML='';
       _applyReport(); return;
     }
     const data=getFilteredData(); lastFilteredData=data;
