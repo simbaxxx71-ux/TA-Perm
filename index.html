@@ -342,6 +342,21 @@
     <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
     <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
     <p class="hint">Ставка берётся из записи: «С НДС 22%», «Без НДС» или своя. Без НДС = сумма без вычета, НДС = 0.</p>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+    <label>Заменить ставку во всех записях фильтра</label>
+    <div class="row">
+      <div>
+        <select id="tBulkMode">
+          <option value="">Режим налога…</option>
+          <option value="vat22">С НДС 22%</option>
+          <option value="none">Без НДС</option>
+          <option value="custom">Своя ставка</option>
+        </select>
+      </div>
+      <div id="tBulkRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="tBulkRate" step="0.01" min="0" max="100" placeholder="0" style="margin-bottom:0" /></div>
+    </div>
+    <button type="button" class="btn btn-danger" id="applyBulkTax" style="margin-top:8px">Заменить ставку</button>
+    <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Сначала задайте фильтры — даты, заказчика, материал, перевозчика.</p>
   </div>
   <div class="card" style="padding:10px">
     <div class="report-scroll">
@@ -944,6 +959,39 @@ function exportTaxesCSV(){
 document.getElementById('applyTaxes').addEventListener('click',renderTaxes);
 document.getElementById('resetTaxes').addEventListener('click',()=>{['tDateFrom','tDateTo','tCustomer','tMaterial','tCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderTaxes();});
 document.getElementById('exportTaxesBtn').addEventListener('click',exportTaxesCSV);
+  const tBulkModeEl=document.getElementById('tBulkMode');
+if(tBulkModeEl) tBulkModeEl.addEventListener('change',()=>{
+  document.getElementById('tBulkRateBox').style.display=(tBulkModeEl.value==='custom')?'block':'none';
+});
+
+document.getElementById('applyBulkTax').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canTaxes){ showToast('Нет прав'); return; }
+  const mode=tBulkModeEl?document.getElementById('tBulkMode').value:'';
+  if(!mode){ showToast('Выберите режим налога'); return; }
+  let rate=0;
+  if(mode==='custom'){
+    rate=num(document.getElementById('tBulkRate').value);
+    if(rate<=0||rate>100){ showToast('Введите ставку от 0 до 100'); return; }
+  }
+  const data=getTaxFilteredData();
+  if(!data.length){ showToast('Под фильтр не попало ни одной записи'); return; }
+  const modeName = mode==='vat22'?'С НДС 22%':mode==='none'?'Без НДС':('Своя '+fmt(rate)+'%');
+  if(!confirm('Изменить налоговый режим на «'+modeName+'» у '+data.length+' записей фильтра?')) return;
+  let changed=0;
+  data.forEach(e=>{
+    const cur=(e.taxMode||'')+'|'+((e.taxMode==='custom')?num(e.taxRate):0);
+    const next=mode+'|'+((mode==='custom')?rate:0);
+    if(cur===next) return;
+    e.taxMode=mode;
+    e.taxRate=(mode==='custom')?rate:0;
+    changed++;
+    save(true);
+    pushEntryToFirebase(e);
+  });
+  if(changed){ save(); showToast('Обновлено записей: '+changed); }
+  else showToast('У всех записей уже такой режим');
+  renderTaxes();
+});
 document.getElementById('printTaxesBtn').addEventListener('click',()=>{
   if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
   renderTaxes();
