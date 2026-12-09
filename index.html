@@ -258,6 +258,7 @@
         <div class="calc-item"><div class="label">Оплата перевозчику</div><div class="value" id="cCarrPay">0</div></div>
         <div class="calc-item"><div class="label">Оплата нам</div><div class="value" id="cOurPay">0</div></div>
         <div class="calc-item"><div class="label">Наш доход</div><div class="value positive" id="cIncome">0</div></div>
+        <div class="calc-item"><div class="label">За вычетом налогов</div><div class="value positive" id="cNetTax">0</div></div>
         <div class="calc-item"><div class="label">Итог ДТ</div><div class="value" id="cFuelTotal">0</div></div>
         <div class="calc-item"><div class="label">Итог за вычетом ДТ</div><div class="value" id="cNet">0</div></div>
       </div>
@@ -670,8 +671,12 @@ function taxOf(e){
     const r=num(e.taxRate);
     return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
   }
-  // без НДС (и записи без отметки): 22% от оплаты перевозчика
-  return Math.round((num(e.carrPay)*22/100+Number.EPSILON)*100)/100;
+  // без НДС: старый налог (22% от оплаты перевозчика) + НДС с базы (оплата нам − (оплата перевозчику + 22%))
+  const ourPay=num(e.ourPay);
+  const carrPay=num(e.carrPay);
+  const d0=ourPay-carrPay*1.22;
+  const tax=carrPay*0.22 + (d0>0 ? d0*0.22/1.22 : 0);
+  return Math.round((tax+Number.EPSILON)*100)/100;
 }
 
 function recalculateAll(){
@@ -689,8 +694,25 @@ function recalculateAll(){
 function getVisibleEntries(){if(currentRole==='carrier'&&currentCarrier)return entries.filter(e=>e.carrier===currentCarrier);return entries;}
 function save(skipFb){localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));localStorage.setItem(LISTS_KEY,JSON.stringify(lists));updateCount();if(!skipFb)pushToFirebase();}
 
-function updateLiveCalc(){const e={weight:document.getElementById('fWeight').value,matPrice:document.getElementById('fMatPrice').value,ourPrice:document.getElementById('fOurPrice').value,carrPrice:document.getElementById('fCarrPrice').value,fuelL:document.getElementById('fFuelL').value,fuelPrice:document.getElementById('fFuelPrice').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value};const c=calc(e);document.getElementById('cMatTotal').textContent=fmt(c.matTotal);document.getElementById('cCarrPay').textContent=fmt(c.carrPay);document.getElementById('cOurPay').textContent=fmt(c.ourPay);const i=document.getElementById('cIncome');i.textContent=fmt(c.income);i.className='value '+(c.income>=0?'positive':'negative');document.getElementById('cFuelTotal').textContent=fmt(c.fuelTotal);const n=document.getElementById('cNet');n.textContent=fmt(c.net);n.className='value '+(c.net>=0?'':'negative');}
-['fWeight','fMatPrice','fOurPrice','fCarrPrice','fFuelL','fFuelPrice','fCustomer','fMaterial'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',updateLiveCalc);el.addEventListener('change',updateLiveCalc);}});
+function updateLiveCalc(){
+  const e={weight:document.getElementById('fWeight').value,matPrice:document.getElementById('fMatPrice').value,ourPrice:document.getElementById('fOurPrice').value,carrPrice:document.getElementById('fCarrPrice').value,fuelL:document.getElementById('fFuelL').value,fuelPrice:document.getElementById('fFuelPrice').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value};
+  const c=calc(e);
+  document.getElementById('cMatTotal').textContent=fmt(c.matTotal);
+  document.getElementById('cCarrPay').textContent=fmt(c.carrPay);
+  document.getElementById('cOurPay').textContent=fmt(c.ourPay);
+  const i=document.getElementById('cIncome');i.textContent=fmt(c.income);i.className='value '+(c.income>=0?'positive':'negative');
+  document.getElementById('cFuelTotal').textContent=fmt(c.fuelTotal);
+  const n=document.getElementById('cNet');n.textContent=fmt(c.net);n.className='value '+(c.net>=0?'':'negative');
+  const nt=document.getElementById('cNetTax');
+  if(nt){
+    e.taxMode=(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):'';
+    e.taxRate=(e.taxMode==='custom')?num(document.getElementById('fTaxRate')?.value):0;
+    const netTax=num(c.income)-taxOf(e);
+    nt.textContent=fmt(netTax);
+    nt.className='value '+(netTax>=0?'positive':'negative');
+  }
+}
+['fWeight','fMatPrice','fOurPrice','fCarrPrice','fFuelL','fFuelPrice','fCustomer','fMaterial','fTaxMode','fTaxRate'].forEach(id=>{...
 
 const fTaxModeEl=document.getElementById('fTaxMode');
 if(fTaxModeEl) fTaxModeEl.addEventListener('change',()=>{
@@ -944,11 +966,9 @@ function renderTaxes(){
   let html='';
   let T={weight:0,sw:0,sn:0,vat:0,ost:0};
   data.forEach(e=>{
-    const income=num(e.income);
-    let vat=0, label='';
-    if(e.taxMode==='vat22'){ vat=r2(income*22/122); label='НДС 22%'; }
-    else if(e.taxMode==='custom'){ const rt=num(e.taxRate); vat=rt>0?r2(income*rt/(100+rt)):0; label='своя '+fmt(rt)+'%'; }
-    else { vat=r2(num(e.carrPay)*22/100); label='без НДС · налог 22% от перев.'; }
+        const income=num(e.income);
+    const vat=taxOf(e);
+    const label = e.taxMode==='vat22'?'НДС 22%':e.taxMode==='custom'?'своя '+fmt(num(e.taxRate))+'%':'без НДС · налог 22% от перев.';
     const sn=r2(income-vat), ost=r2(income-vat);
     T.weight+=num(e.weight);T.sw+=income;T.sn+=sn;T.vat+=vat;T.ost+=ost;
     html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td>'
@@ -973,11 +993,9 @@ function exportTaxesCSV(){
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
   const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Сумма без НДС','Налог к уплате','Остаток'];
   const rows=data.map(e=>{
-    const income=num(e.income);
-    let vat=0;
-    if(e.taxMode==='vat22') vat=r2(income*22/122);
-    else if(e.taxMode==='custom'){ const rt=num(e.taxRate); vat=rt>0?r2(income*rt/(100+rt)):0; }
-    else vat=r2(num(e.carrPay)*22/100);
+        const income=num(e.income);
+    const vat=taxOf(e);
+
     const sn=r2(income-vat);
     return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),sn,vat,r2(income-vat)];
   });
