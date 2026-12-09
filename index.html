@@ -891,14 +891,24 @@ function renderTaxes(){
   let html='';
   let T={weight:0,sw:0,sn:0,vat:0,ost:0};
   data.forEach(e=>{
-    const rate = e.taxMode==='vat22' ? 22 : (e.taxMode==='custom' ? num(e.taxRate) : 0);
-    const income = num(e.income);                       // база — наш доход
-    const vat = rate>0 ? r2(income*rate/(100+rate)) : 0; // доход × 22/122
-    const sn = r2(income - vat);                         // доход без НДС
-    const ost = r2(income - vat);                        // остаток = доход − НДС
+    const income = num(e.income);
+    let vat = 0;
+    let label = '';
+    if(e.taxMode==='vat22'){
+      vat = r2(income*22/122);            // доход × 22/122
+      label = 'НДС 22%';
+    } else if(e.taxMode==='custom'){
+      const rt = num(e.taxRate);
+      vat = rt>0 ? r2(income*rt/(100+rt)) : 0; // доход × ставка/(100+ставка)
+      label = 'своя '+fmt(rt)+'%';
+    } else { // без НДС: 22% от оплаты перевозчика
+      vat = r2(num(e.carrPay)*22/100);
+      label = 'без НДС · налог 22% от перев.';
+    }
+    const sn = r2(income - vat);          // доход без налога
+    const ost = r2(income - vat);         // остаток = доход − налог
     T.weight+=num(e.weight);T.sw+=income;T.sn+=sn;T.vat+=vat;T.ost+=ost;
-    const modeLabel = e.taxMode==='vat22'?'НДС '+fmt(rate)+'%':e.taxMode==='custom'?'своя '+fmt(rate)+'%':'без НДС';
-    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(modeLabel)+'</div></td>'
+    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
       +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
       +'<td class="num">'+fmt(income)+'</td><td class="num">'+fmt(sn)+'</td>'
       +'<td class="num">'+fmt(vat)+'</td>'
@@ -915,11 +925,13 @@ function exportTaxesCSV(){
   if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
   const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
-  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Сумма без НДС','НДС к уплате','Остаток'];
+  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Сумма без НДС','Налог к уплате','Остаток'];
   const rows=data.map(e=>{
-    const rate=e.taxMode==='vat22'?22:(e.taxMode==='custom'?num(e.taxRate):0);
     const income=num(e.income);
-    const vat=rate>0?r2(income*rate/(100+rate)):0;
+    let vat=0;
+    if(e.taxMode==='vat22') vat=r2(income*22/122);
+    else if(e.taxMode==='custom'){ const rt=num(e.taxRate); vat=rt>0?r2(income*rt/(100+rt)):0; }
+    else vat=r2(num(e.carrPay)*22/100);
     const sn=r2(income-vat);
     return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),sn,vat,r2(income-vat)];
   });
