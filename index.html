@@ -708,6 +708,7 @@ function updateLiveCalc(){
   if(nt){
     e.ourPay=c.ourPay;   // итоговые суммы, а не цены за единицу
     e.carrPay=c.carrPay;
+    e.income=c.income;   // нужен для ставок «С НДС 22%» и «Своя»
     e.taxMode=(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):'';
     e.taxRate=(e.taxMode==='custom')?num(document.getElementById('fTaxRate')?.value):0;
     const netTax=num(c.income)-taxOf(e);
