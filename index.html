@@ -149,6 +149,7 @@
       body.print-report #screen-report .report-table thead { display:table-header-group; }
       body.print-report #screen-report .report-table tr { break-inside:avoid; page-break-inside:avoid; }
       body.print-report #screen-report .lvl-total { background:#ddd !important; font-weight:bold; }
+      body.print-report .print-empty { display:none !important; }
       body.print-report #exportReportBtn, body.print-report #printReportBtn,
       body.print-report #applyFilters, body.print-report #resetFilters { display:none !important; }
 
@@ -311,6 +312,7 @@
     <div class="summary-card"><div class="s-label">Оплата перев.</div><div class="s-value" id="sCarrPay">0</div></div>
     <div class="summary-card"><div class="s-label">Наш доход</div><div class="s-value" id="sIncome">0</div></div>
     <div class="summary-card full"><div class="s-label">Итог за вычетом ДТ</div><div class="s-value" id="sNet">0</div></div>
+    <div class="summary-card full" id="taxCardRep" style="display:none"><div class="s-label">Налог (по ставкам записей)</div><div class="s-value" id="sTaxRep">0 ₽</div></div>
     <div class="summary-card full"><div class="s-label">Записей</div><div class="s-value" id="sCount">0</div></div>
   </div>
   <div class="section-title">Настраиваемый отчёт</div>
@@ -341,8 +343,8 @@
     <label>Перевозчик</label><select id="tCarrier"><option value="">Все</option></select>
     <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
     <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
-    <p class="hint">Ставка берётся из записи: «С НДС 22%», «Без НДС» или своя. Без НДС = сумма без вычета, НДС = 0.</p>
-        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+    <p class="hint">С НДС 22%: налог = доход × 22/122. Своя ставка: доход × ставка/(100+ставка). Без НДС: налог = 22% от оплаты перевозчика.</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
     <label>Заменить ставку во всех записях фильтра</label>
     <div class="row">
       <div>
@@ -356,7 +358,7 @@
       <div id="tBulkRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="tBulkRate" step="0.01" min="0" max="100" placeholder="0" style="margin-bottom:0" /></div>
     </div>
     <button type="button" class="btn btn-danger" id="applyBulkTax" style="margin-top:8px">Заменить ставку</button>
-    <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Сначала задайте фильтры — даты, заказчика, материал, перевозчика.</p>
+    <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Только владелец.</p>
   </div>
   <div class="card" style="padding:10px">
     <div class="report-scroll">
@@ -364,8 +366,8 @@
         <thead><tr>
           <th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>
           <th class="num">Вес</th><th class="num">Цена</th>
-          <th class="num">Сумма с НДС</th><th class="num">Сумма без НДС</th>
-          <th class="num">НДС к уплате</th><th class="num">Остаток</th>
+          <th class="num">Доход (с НДС)</th><th class="num">Сумма без НДС</th>
+          <th class="num">Налог к уплате</th><th class="num">Остаток</th>
         </tr></thead>
         <tbody id="taxBody"></tbody>
       </table>
@@ -428,15 +430,16 @@
 </div>
 
 <nav id="appNav" class="hidden">
+  <button data-screen="control" id="navControl" style="display:none">🔍 Просмотр</button>
   <button data-screen="input" id="navInput"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>Ввод</button>
   <button data-screen="list" id="navList"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Список</button>
-  <button data-screen="taxes" id="navTaxes"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5L5 19M6.5 6.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M14.5 17.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0"/></svg>Налоги</button>
+  <button data-screen="taxes" id="navTaxes" style="display:none"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5L5 19M6.5 6.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M14.5 17.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0"/></svg>Налоги</button>
   <button data-screen="report" id="navReport"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6m6 0h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10"/></svg>Отчёт</button>
   <button data-screen="lists" id="navLists"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>Списки</button>
 </nav>
 
 <script>
-const ROLES={owner:{name:'Владелец',canInput:true,canList:true,canReport:true,canLists:true,canClear:true,canExport:true,canTaxes:true,onlyOwn:false},carrier:{name:'Перевозчик',canInput:true,canList:true,canReport:true,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:true},control:{name:'Контроль',canInput:false,canList:false,canReport:false,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:false}};
+const ROLES={owner:{name:'Владелец',canInput:true,canList:true,canReport:true,canLists:true,canClear:true,canExport:true,canTaxes:true,onlyOwn:false},carrier:{name:'Перевозчик',canInput:true,canList:true,canReport:true,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:true},control:{name:'Контроль',canInput:false,canList:false,canReport:false,canLists:false,canClear:false,canExport:false,canTaxes:true,onlyOwn:false}};
 let PASSWORDS={owner:'owner',carrier:'carrier',control:'control'};
 const PW_KEY='sales_app_passwords_v3';
 try{ const sp=JSON.parse(localStorage.getItem(PW_KEY)||'null'); if(sp) PASSWORDS={...PASSWORDS,...sp}; }catch(_){}
@@ -738,12 +741,18 @@ document.getElementById('logoutBtn').addEventListener('click',()=>{
 
 function enterApp(){
   document.getElementById('loginScreen').classList.add('hidden');document.getElementById('appHeader').classList.remove('hidden');
-  document.getElementById('appNav').classList.toggle('hidden', currentRole==='control');
+  document.getElementById('appNav').classList.remove('hidden');
   const r=ROLES[currentRole];let badge=r.name;if(currentRole==='carrier'&&currentCarrier)badge+=': '+currentCarrier;
   document.getElementById('currentRoleBadge').textContent=badge;
-  document.getElementById('navInput').disabled=!r.canInput;document.getElementById('navList').disabled=!r.canList;document.getElementById('navReport').disabled=!r.canReport;document.getElementById('navLists').disabled=!r.canLists;
+  const isCtrl=(currentRole==='control');
+  const nc=document.getElementById('navControl');
+  if(nc) nc.style.display=isCtrl?'flex':'none';
+  ['navInput','navList','navReport','navLists'].forEach(function(id){
+    const el=document.getElementById(id);
+    if(el) el.style.display=isCtrl?'none':'flex';
+  });
   const nt=document.getElementById('navTaxes');
-  if(nt){ nt.disabled=!r.canTaxes; nt.style.display=r.canTaxes?'flex':'none'; }
+  if(nt){ nt.style.display=r.canTaxes?'flex':'none'; nt.disabled=!r.canTaxes; }
   const cb=document.getElementById('clearDataBtn');if(cb)cb.style.display=r.canClear?'block':'none';
   const ownCard=document.getElementById('ownerSettingsCard');
   if(ownCard) ownCard.style.display = (currentRole==='owner') ? 'block' : 'none';
@@ -833,16 +842,20 @@ document.getElementById('applyListFilters').addEventListener('click',()=>renderL
 document.getElementById('resetListFilters').addEventListener('click',()=>{['lDateFrom','lDateTo','lCustomer','lCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderList();});
 
 function getFilteredData(){const from=document.getElementById('rDateFrom').value,to=document.getElementById('rDateTo').value,cust=document.getElementById('rCustomer').value,mat=document.getElementById('rMaterial').value,carr=document.getElementById('rCarrier').value,per=document.getElementById('rPeriod').value;return getVisibleEntries().filter(e=>{if(from&&e.date<from)return false;if(to&&e.date>to)return false;if(cust&&e.customer!==cust)return false;if(mat&&e.material!==mat)return false;if(carr&&e.carrier!==carr)return false;if(per&&e.period!==per)return false;return true;});}
-function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,net:0,income:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.net+=num(e.net);n.income+=num(e.income);});return tree;}
+function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,net:0,income:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.net+=num(e.net);n.income+=num(e.income)-taxOf(e);});return tree;}
 function applyReport(){
   const data=getFilteredData();lastFilteredData=data;
-  let tw=0,toP=0,tcP=0,ti=0,tn=0;
-  data.forEach(e=>{tw+=num(e.weight);toP+=num(e.ourPay);tcP+=num(e.carrPay);ti+=num(e.income);tn+=num(e.net);});
+  let tw=0,toP=0,tcP=0,ti=0,tn=0,tt=0;
+  data.forEach(e=>{tw+=num(e.weight);toP+=num(e.ourPay);tcP+=num(e.carrPay);tn+=num(e.net);const t2=taxOf(e);tt+=t2;ti+=num(e.income)-t2;});
   document.getElementById('sWeight').textContent=fmt(tw);
   document.getElementById('sOurPay').textContent=fmt(toP)+' ₽';
   document.getElementById('sCarrPay').textContent=fmt(tcP)+' ₽';
   document.getElementById('sIncome').textContent=fmt(ti)+' ₽';
   document.getElementById('sNet').textContent=fmt(tn)+' ₽';
+  const showTax=currentRole==='owner'||currentRole==='control';
+  const tCr=document.getElementById('taxCardRep');
+  if(tCr){ tCr.style.display=showTax?'block':'none'; }
+  if(showTax){ document.getElementById('sTaxRep').textContent=fmt(tt)+' ₽'; }
   document.getElementById('sCount').textContent=data.length;
 
   const tree=buildHierarchy(data);
@@ -885,7 +898,7 @@ function applyReport(){
 document.getElementById('applyFilters').addEventListener('click',applyReport);
 document.getElementById('resetFilters').addEventListener('click',()=>{['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');applyReport();});
 
-/* ---------- Налоги: таблица для владельца ---------- */
+/* ---------- Налоги: таблица для владельца и контроля ---------- */
 function getTaxFilteredData(){
   const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
   const from=_g('tDateFrom'),to=_g('tDateTo'),cust=_g('tCustomer'),mat=_g('tMaterial'),carr=_g('tCarrier');
@@ -910,18 +923,18 @@ function renderTaxes(){
     let vat = 0;
     let label = '';
     if(e.taxMode==='vat22'){
-      vat = r2(income*22/122);            // доход × 22/122
+      vat = r2(income*22/122);
       label = 'НДС 22%';
     } else if(e.taxMode==='custom'){
       const rt = num(e.taxRate);
-      vat = rt>0 ? r2(income*rt/(100+rt)) : 0; // доход × ставка/(100+ставка)
+      vat = rt>0 ? r2(income*rt/(100+rt)) : 0;
       label = 'своя '+fmt(rt)+'%';
-    } else { // без НДС: 22% от оплаты перевозчика
+    } else {
       vat = r2(num(e.carrPay)*22/100);
       label = 'без НДС · налог 22% от перев.';
     }
-    const sn = r2(income - vat);          // доход без налога
-    const ost = r2(income - vat);         // остаток = доход − налог
+    const sn = r2(income - vat);
+    const ost = r2(income - vat);
     T.weight+=num(e.weight);T.sw+=income;T.sn+=sn;T.vat+=vat;T.ost+=ost;
     html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
       +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
@@ -959,13 +972,18 @@ function exportTaxesCSV(){
 document.getElementById('applyTaxes').addEventListener('click',renderTaxes);
 document.getElementById('resetTaxes').addEventListener('click',()=>{['tDateFrom','tDateTo','tCustomer','tMaterial','tCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderTaxes();});
 document.getElementById('exportTaxesBtn').addEventListener('click',exportTaxesCSV);
-  const tBulkModeEl=document.getElementById('tBulkMode');
+document.getElementById('printTaxesBtn').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
+  renderTaxes();
+  document.body.classList.add('print-taxes');
+  setTimeout(()=>window.print(),150);
+});
+const tBulkModeEl=document.getElementById('tBulkMode');
 if(tBulkModeEl) tBulkModeEl.addEventListener('change',()=>{
   document.getElementById('tBulkRateBox').style.display=(tBulkModeEl.value==='custom')?'block':'none';
 });
-
 document.getElementById('applyBulkTax').addEventListener('click',()=>{
-  if(!ROLES[currentRole]?.canTaxes){ showToast('Нет прав'); return; }
+  if(currentRole!=='owner'){ showToast('Только владелец'); return; }
   const mode=tBulkModeEl?document.getElementById('tBulkMode').value:'';
   if(!mode){ showToast('Выберите режим налога'); return; }
   let rate=0;
@@ -985,18 +1003,11 @@ document.getElementById('applyBulkTax').addEventListener('click',()=>{
     e.taxMode=mode;
     e.taxRate=(mode==='custom')?rate:0;
     changed++;
-    save(true);
     pushEntryToFirebase(e);
   });
   if(changed){ save(); showToast('Обновлено записей: '+changed); }
   else showToast('У всех записей уже такой режим');
   renderTaxes();
-});
-document.getElementById('printTaxesBtn').addEventListener('click',()=>{
-  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
-  renderTaxes();
-  document.body.classList.add('print-taxes');
-  setTimeout(()=>window.print(),150);
 });
 window.addEventListener('afterprint',function(){
   document.body.classList.remove('print-report','print-taxes');
@@ -1055,6 +1066,7 @@ function clearAllData(){if(!ROLES[currentRole]?.canClear)return;if(!confirm('У�
 
 function switchScreen(name){
   const r=ROLES[currentRole];if(!r)return;
+  if(name==='control'&&currentRole!=='control')return;
   if(name==='input'&&!r.canInput)return;
   if(name==='list'&&!r.canList)return;
   if(name==='taxes'&&!r.canTaxes)return;
@@ -1256,13 +1268,17 @@ function renderLists(){
 /* ---------- 6. Отчёт: только доход в таблице ---------- */
 function applyReport(){
   const data=getFilteredData();lastFilteredData=data;
-  let tw=0,toP=0,tcP=0,ti=0,tn=0;
-  data.forEach(e=>{tw+=num(e.weight);toP+=num(e.ourPay);tcP+=num(e.carrPay);ti+=num(e.income);tn+=num(e.net);});
+  let tw=0,toP=0,tcP=0,ti=0,tn=0,tt=0;
+  data.forEach(e=>{tw+=num(e.weight);toP+=num(e.ourPay);tcP+=num(e.carrPay);tn+=num(e.net);const t2=taxOf(e);tt+=t2;ti+=num(e.income)-t2;});
   document.getElementById('sWeight').textContent=fmt(tw);
   document.getElementById('sOurPay').textContent=fmt(toP)+' ₽';
   document.getElementById('sCarrPay').textContent=fmt(tcP)+' ₽';
   document.getElementById('sIncome').textContent=fmt(ti)+' ₽';
   document.getElementById('sNet').textContent=fmt(tn)+' ₽';
+  const showTax=currentRole==='owner'||currentRole==='control';
+  const tCr=document.getElementById('taxCardRep');
+  if(tCr){ tCr.style.display=showTax?'block':'none'; }
+  if(showTax){ document.getElementById('sTaxRep').textContent=fmt(tt)+' ₽'; }
   document.getElementById('sCount').textContent=data.length;
 
   const tree=buildHierarchy(data);
@@ -1300,6 +1316,18 @@ function applyReport(){
       `<td class="num">${fmt(grand.income)}</td></tr>`;
   }
   tbody.innerHTML=html||'<tr><td colspan="2" class="empty">Нет данных</td></tr>';
+}
+
+/* Налог записи по её ставке (единая формула для отчёта и налогов) */
+function taxOf(e){
+  const income=num(e.income);
+  if(e.taxMode==='vat22') return Math.round((income*22/122+Number.EPSILON)*100)/100;
+  if(e.taxMode==='custom'){
+    const r=num(e.taxRate);
+    return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
+  }
+  // без НДС (и записи без отметки): 22% от оплаты перевозчика
+  return Math.round((num(e.carrPay)*22/100+Number.EPSILON)*100)/100;
 }
 
 /* ---------- 7. Сохранение паролей: в облако уходит только хэш ---------- */
@@ -1404,7 +1432,7 @@ window.normDate=normDate;
     });
   };
 
-  /* Отчёт: у перевозчика — только вес, у владельца и контроля — только доход */
+  /* Отчёт: у перевозчика — только вес, у владельца и контроля — доход минус налог */
   const _applyReport=applyReport;
   window.applyReport=function(){
     if(currentRole==='carrier'){ const s=document.getElementById('rCarrier'); if(s){ s.value=''; s.disabled=true; } }
@@ -1423,6 +1451,8 @@ window.normDate=normDate;
       const el=document.getElementById(id);
       if(el){ el.textContent='—'; const c2=el.closest?el.closest('.summary-card'):el.parentElement; if(c2) c2.classList.add('print-empty'); }
     });
+    const tCr=document.getElementById('taxCardRep');
+    if(tCr) tCr.style.display='none';
     document.getElementById('sCount').textContent=data.length;
 
     const thead=document.querySelector('#screen-report .report-table thead tr');
@@ -1549,7 +1579,7 @@ window.normDate=normDate;
     applyReport();
     exportCSV(true);
   });
-  document.title='Учёт продаж · v25';
+  document.title='Учёт продаж · v26';
 })();
 </script>
 <script>
@@ -1766,7 +1796,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
       }, 2000);
     }
   }
-  function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
+   function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
 
   /* Владелец: выбор перевозчика и добавление авто в его реестр */
   function fillOwnerVehCarrier(){
@@ -1803,53 +1833,6 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
     showToast('Отмечено на линии: '+carrier+' — '+v);
   }
 
-  function saveVehicle(){
-    const inp=document.getElementById('vehicleInput');
-    const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
-    if(!v){ showToast('Введите номер машины'); inp.focus(); return; }
-    if(!(currentRole==='carrier'&&currentCarrier)) return;
-    if(!confirm('Проверьте номер: «'+v+'»\nВсё верно — «OK». Ошиблись — «Отмена» и введите заново.')) { inp.focus(); return; }
-    addVehicle(v);
-    inp.value='';
-    renderVehChips();
-    updateVehBtn();
-    closeVehModal();
-    showToast('Отмечено на линии: '+v);
-  }
-
-  window.ownerVehDel=function(path){
-    if(currentRole!=='owner') return;
-    if(!confirm('Удалить этот номер из реестра «На линии»?')) return;
-    if(fbRef&&fbConnected){
-      fbRef.child(path).remove().catch(function(){ showToast('Ошибка удаления'); });
-    }
-    const pp=path.split('/');
-    try{ if(vehAll&&vehAll[pp[1]]&&vehAll[pp[1]][pp[2]]){ delete vehAll[pp[1]][pp[2]][pp[3]]; renderVehiclesModal(); updateVehiclesStrip(); } }catch(_){}
-    showToast('Отметка удалена');
-  };
-
-  function renderVehiclesModal(){
-    const date=todayKey();
-    const day=(vehAll&&vehAll[date])||{};
-    const byCarrier={};
-    Object.keys(day).forEach(function(c){
-      const recs=day[c]||{};
-      Object.keys(recs).forEach(function(k){
-        const r=recs[k]; if(!r||!r.vehicle) return;
-        let name=r.carrier||c;
-        try{ name=decodeURIComponent(name); }catch(_){}
-        if(!byCarrier[name]) byCarrier[name]={};
-        const up=r.vehicle.toUpperCase();
-        if(!byCarrier[name][up]) byCarrier[name][up]={v:r.vehicle,ts:0,path:'vehicles/'+date+'/'+c+'/'+k};
-        if((r.ts||0)>byCarrier[name][up].ts) byCarrier[name][up].ts=r.ts||0;
-      });
-    });
-    const names=Object.keys(byCarrier).sort(function(a,b){return a.localeCompare(b,'ru');});
-    let cars=0, last=0;
-    names.forEach(function(n){ Object.keys(byCarrier[n]).forEach(function(u){ cars++; const t2=byCarrier[n][u].ts; if(t2>last) last=t2; }); });
-    document.getElementById('vehiclesSummary').textContent='На линии: '+names.length+' '+plural(names.length,'перевозчик','перевозчика','перевозчиков')+', '+cars+' '+plural(cars,'авто','авто','авто');
-    const box=document.getElementById('vehiclesList');
-    if(!names.length){ box.innerHTML='<div class="empty" style="padding:20px">Сегодня отметок нет</div>';
   function saveVehicle(){
     const inp=document.getElementById('vehicleInput');
     const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
@@ -1937,7 +1920,7 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
       queueFlush();
     }
   };
-
+  
   document.getElementById('vehiclesBtn').addEventListener('click',function(){
     if(currentRole==='owner') openOwnerModal();
     else if(currentRole==='carrier') openVehModal();
@@ -1964,3 +1947,4 @@ const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>Str
 </script>
 </body>
 </html>
+
