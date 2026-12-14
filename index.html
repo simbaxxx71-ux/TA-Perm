@@ -160,6 +160,36 @@
     .vline .v-time{color:var(--muted);font-size:.72rem;white-space:nowrap;flex-shrink:0}
     .vline .v-chips{display:flex;flex-wrap:wrap;gap:6px}
     .vline .v-one{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
+/* Анимация самосвала на кнопках */
+#truckAnim{position:fixed;z-index:400;pointer-events:none;overflow:hidden;border-radius:10px}
+.truck-wrap{position:absolute;bottom:3px;left:-95px}
+.t-drive{animation:truckDrive 1.5s linear forwards}
+.t-dump{animation:truckDump 2.7s ease-in-out forwards}
+@keyframes truckDrive{0%{left:-95px}100%{left:105%}}
+@keyframes truckDump{0%{left:-95px}36%{left:34%}64%{left:34%}100%{left:106%}}
+.truck{position:relative;width:78px;height:36px}
+.t-bed{position:absolute;bottom:10px;left:2px;width:46px;height:14px;background:#0284c7;border:2px solid #38bdf8;border-bottom:none;border-radius:4px 4px 0 0;transform-origin:100% 100%}
+.t-dump .t-bed{animation:bedTip .8s ease .95s forwards}
+@keyframes bedTip{to{transform:rotate(-34deg)}}
+.t-cargo{position:absolute;bottom:24px;left:5px;width:40px;height:9px;background:#b45309;border-radius:2px}
+.t-dump .t-cargo{animation:cargoFall 1s ease-in 1.05s forwards}
+@keyframes cargoFall{0%{opacity:1;transform:none}100%{transform:translate(26px,28px) rotate(25deg);opacity:0}}
+.t-peb{position:absolute;bottom:26px;left:14px;width:5px;height:4px;border-radius:40%;background:#a16207;opacity:0}
+.t-dump .t-peb{animation:pebFall .9s ease-in 1.15s forwards}
+.t-peb.p1{--dx:-4px;--dy:26px}
+.t-peb.p2{--dx:2px;--dy:30px;animation-delay:1.2s}
+.t-peb.p3{--dx:8px;--dy:24px;animation-delay:1.25s}
+.t-peb.p4{--dx:-1px;--dy:32px;animation-delay:1.3s}
+.t-peb.p5{--dx:5px;--dy:28px;animation-delay:1.35s}
+@keyframes pebFall{0%{opacity:1;transform:none}100%{transform:translate(var(--dx),var(--dy)) rotate(70deg);opacity:0}}
+.t-cab{position:absolute;bottom:10px;left:50px;width:24px;height:20px;background:#0ea5e9;border-radius:5px 7px 0 0}
+.t-win{position:absolute;top:2px;left:5px;width:12px;height:8px;background:rgba(226,232,240,.9);border-radius:2px}
+.t-wheel{position:absolute;bottom:0;width:13px;height:13px;border-radius:50%;background:#0f172a;border:2px solid #94a3b8}
+.t-wheel::before{content:'';position:absolute;left:5px;top:1px;width:2px;height:4px;background:#e2e8f0;border-radius:1px}
+.t-wheel::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#64748b}
+.w1{left:9px}.w2{left:56px}
+.t-drive .t-wheel,.t-dump .t-wheel{animation:wheelSpin .45s linear infinite}
+@keyframes wheelSpin{to{transform:rotate(360deg)}}
 
     @page taxes-page { size: A4 landscape; margin: 10mm 8mm; }
     #screen-taxes { page: taxes-page; }
@@ -2011,6 +2041,44 @@ window.normDate=normDate;
   });
 })();
 </script>
+
+<script>
+/* Самосвал: «драйв» на добавлении, «высыпание груза» на изменении */
+(function(){
+  function playTruck(mode, btn){
+    const ov=document.getElementById('truckAnim');
+    if(!ov||!btn) return;
+    const r=btn.getBoundingClientRect();
+    ov.style.left=r.left+'px';
+    ov.style.top=r.top+'px';
+    ov.style.width=r.width+'px';
+    ov.style.height=r.height+'px';
+    ov.innerHTML='<div class="truck-wrap '+(mode==='dump'?'t-dump':'t-drive')+'">'
+      +'<div class="truck">'
+      +'<div class="t-bed"></div><div class="t-cargo"></div>'
+      +'<div class="t-peb p1"></div><div class="t-peb p2"></div><div class="t-peb p3"></div><div class="t-peb p4"></div><div class="t-peb p5"></div>'
+      +'<div class="t-cab"><div class="t-win"></div></div>'
+      +'<div class="t-wheel w1"></div><div class="t-wheel w2"></div>'
+      +'</div></div>';
+    ov.classList.remove('hidden');
+    setTimeout(function(){ ov.classList.add('hidden'); ov.innerHTML=''; }, mode==='dump'?2800:1600);
+  }
+
+  /* Добавить запись / Сохранить — самосвал проезжает по кнопке */
+  document.getElementById('entryForm').addEventListener('submit',function(){
+    playTruck('drive', document.getElementById('submitBtn'));
+  });
+
+  /* Изменить в списке — самосвал высыпает груз на самой кнопке */
+  document.getElementById('entryList').addEventListener('click',function(e){
+    const b=e.target.closest('button');
+    if(!b) return;
+    if(b.textContent.indexOf('Изменить')>=0) playTruck('dump', b);
+  });
+})();
+</script>
+
+<div id="truckAnim" class="hidden"></div>
+
 </body>
 </html>
-
