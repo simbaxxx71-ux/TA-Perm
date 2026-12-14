@@ -949,26 +949,6 @@ function applyReport(){
   const round2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
   const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.income&&!o.incomeVat&&!o.vat;
 
-  /* Блок материалов вверху: наш доход с НДС по каждому материалу */
-  const m={};
-  data.forEach(e=>{const k=e.material||'—';if(!m[k])m[k]={w:0,inc:0};m[k].w+=num(e.weight);m[k].inc+=num(e.income);});
-  const mkeys=Object.keys(m).filter(k=>m[k].w||m[k].inc).sort((a,b)=>m[b].inc-m[a].inc);
-  if(mkeys.length){
-    let mw=0,mi=0;
-    html+='<tr class="lvl-carrier"><td colspan="7">ДОХОД ПО МАТЕРИАЛАМ (НАШ ДОХОД С НДС)</td></tr>';
-    mkeys.forEach(k=>{
-      mw+=m[k].w;mi+=m[k].inc;
-      html+='<tr class="lvl-material"><td>'+esc(k)+'</td>'
-        +'<td class="num">'+fmt(round2(m[k].w))+'</td><td></td><td></td><td></td><td></td>'
-        +'<td class="num">'+fmt(round2(m[k].inc))+'</td></tr>';
-    });
-    html+='<tr class="lvl-total"><td>ИТОГО ПО МАТЕРИАЛАМ ('+mkeys.length+')</td>'
-      +'<td class="num">'+fmt(round2(mw))+'</td><td></td><td></td><td></td><td></td>'
-      +'<td class="num">'+fmt(round2(mi))+'</td></tr>';
-    html+='<tr class="lvl-carrier"><td colspan="7">ДЕТАЛИЗАЦИЯ</td></tr>';
-  }
-
-  /* Детализация */
   let grand={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};
   Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{
     Object.keys(tree[carrier]).sort().forEach(period=>{
@@ -1011,7 +991,6 @@ function applyReport(){
   }
   tbody.innerHTML=html||'<tr><td colspan="7" class="empty">Нет данных</td></tr>';
 }
-
 document.getElementById('applyFilters').addEventListener('click',applyReport);
 document.getElementById('resetFilters').addEventListener('click',()=>{['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');applyReport();});
 
