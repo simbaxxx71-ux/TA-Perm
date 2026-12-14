@@ -318,6 +318,15 @@
     <div class="summary-card full" id="taxCardRep" style="display:none"><div class="s-label">Налог (по ставкам записей)</div><div class="s-value" id="sTaxRep">0 ₽</div></div>
     <div class="summary-card full"><div class="s-label">Записей</div><div class="s-value" id="sCount">0</div></div>
   </div>
+  <div class="card" id="matIncomeCard" style="padding:10px">
+    <h2>Доход по материалам </h2>
+    <div class="report-scroll">
+      <table class="report-table">
+        <thead><tr><th>Материал</th><th class="num">Вес</th><th class="num">Доход (с НДС)</th></tr></thead>
+        <tbody id="matIncomeBody"></tbody>
+      </table>
+    </div>
+  </div>
   <div class="section-title">Настраиваемый отчёт</div>
   <div class="card" style="padding:10px">
     <div class="report-scroll">
@@ -887,6 +896,31 @@ document.getElementById('resetListFilters').addEventListener('click',()=>{['lDat
 
 function getFilteredData(){const from=document.getElementById('rDateFrom').value,to=document.getElementById('rDateTo').value,cust=document.getElementById('rCustomer').value,mat=document.getElementById('rMaterial').value,carr=document.getElementById('rCarrier').value,per=document.getElementById('rPeriod').value;return getVisibleEntries().filter(e=>{if(from&&e.date<from)return false;if(to&&e.date>to)return false;if(cust&&e.customer!==cust)return false;if(mat&&e.material!==mat)return false;if(carr&&e.carrier!==carr)return false;if(per&&e.period!==per)return false;return true;});}
 function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,net:0,income:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.net+=num(e.net);n.income+=num(e.income)-taxOf(e);});return tree;}
+function renderMatIncome(data){
+  const card=document.getElementById('matIncomeCard');
+  const tbody=document.getElementById('matIncomeBody');
+  if(!card||!tbody) return;
+  const show=(currentRole==='owner'||currentRole==='control');
+  card.style.display=show?'block':'none';
+  if(!show){ tbody.innerHTML=''; return; }
+  const m={};
+  data.forEach(e=>{
+    const k=e.material||'—';
+    if(!m[k]) m[k]={w:0,inc:0};
+    m[k].w+=num(e.weight);
+    m[k].inc+=num(e.income); // доход с НДС, без вычета налога
+  });
+  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  const keys=Object.keys(m).filter(k=>m[k].w||m[k].inc).sort((a,b)=>m[b].inc-m[a].inc);
+  let html='', tw=0, ti=0;
+  keys.forEach(k=>{
+    tw+=m[k].w; ti+=m[k].inc;
+    html+='<tr><td>'+esc(k)+'</td><td class="num">'+fmt(r2(m[k].w))+'</td><td class="num">'+fmt(r2(m[k].inc))+'</td></tr>';
+  });
+  html+='<tr class="lvl-total"><td>ИТОГО ('+keys.length+' '+pluralMat(keys.length)+')</td><td class="num">'+fmt(r2(tw))+'</td><td class="num">'+fmt(r2(ti))+'</td></tr>';
+  tbody.innerHTML=html||'<tr><td colspan="3" class="empty">Нет данных</td></tr>';
+}
+function pluralMat(n){const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return'материал';if(m10>=2&&m10<=4&&(m100<10||m100>=20))return'материала';return'материалов';}
 
 /* Отчёт: на экране та же таблица, что и на печати */
 function applyReport(){
@@ -903,6 +937,7 @@ function applyReport(){
   if(tCr){ tCr.style.display=showTax?'block':'none'; }
   if(showTax){ document.getElementById('sTaxRep').textContent=fmt(tt)+' ₽'; }
   document.getElementById('sCount').textContent=data.length;
+    renderMatIncome(data);
 
   const thead=document.querySelector('#screen-report .report-table thead tr');
   if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
@@ -1440,6 +1475,8 @@ window.normDate=normDate;
     });
     const tCr=document.getElementById('taxCardRep');
     if(tCr) tCr.style.display='none';
+    const miC=document.getElementById('matIncomeCard');   // НОВОЕ: скрыть блок у перевозчика
+    if(miC) miC.style.display='none';                     // НОВОЕ
     document.getElementById('sCount').textContent=data.length;
 
     const thead=document.querySelector('#screen-report .report-table thead tr');
