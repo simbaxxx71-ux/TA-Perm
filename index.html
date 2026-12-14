@@ -88,23 +88,42 @@
     .role-card .name{font-weight:700;font-size:.95rem}
     .role-card .desc{font-size:.75rem;color:var(--muted);margin-top:2px}
 
-    /* Анимация карточек ролей */
+        /* Анимация карточек ролей — яркая версия */
     .role-card{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;will-change:transform}
-    .role-card:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .role-card:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 10px 28px rgba(0,0,0,.45)}
     .role-card:active{transform:translateY(-1px) scale(.98);transition-duration:.08s}
-    .role-card[data-role="owner"]:hover{border-color:rgba(59,130,246,.55);background:rgba(59,130,246,.12)}
-    .role-card[data-role="carrier"]:hover{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.12)}
-    .role-card[data-role="control"]:hover{border-color:rgba(168,85,247,.55);background:rgba(168,85,247,.12)}
-    .role-card .icon{display:inline-block;transition:transform .25s ease}
-    .role-card:hover .icon{transform:scale(1.25) rotate(-6deg)}
+
+    /* Владелец — яркий электрик-синий */
+    .role-card[data-role="owner"]{border-left:4px solid #38bdf8}
+    .role-card[data-role="owner"]:hover{border-color:#38bdf8;background:linear-gradient(90deg,rgba(56,189,248,.28),rgba(59,130,246,.12));box-shadow:0 10px 28px rgba(56,189,248,.35),0 0 22px rgba(56,189,248,.35) inset}
+
+    /* Перевозчик — сочный лайм */
+    .role-card[data-role="carrier"]{border-left:4px solid #4ade80}
+    .role-card[data-role="carrier"]:hover{border-color:#4ade80;background:linear-gradient(90deg,rgba(74,222,128,.28),rgba(34,197,94,.12));box-shadow:0 10px 28px rgba(74,222,128,.3),0 0 22px rgba(74,222,128,.3) inset}
+
+    /* Контроль — неоновая маджента */
+    .role-card[data-role="control"]{border-left:4px solid #e879f9}
+    .role-card[data-role="control"]:hover{border-color:#e879f9;background:linear-gradient(90deg,rgba(232,121,249,.28),rgba(217,70,239,.12));box-shadow:0 10px 28px rgba(232,121,249,.3),0 0 22px rgba(232,121,249,.3) inset}
+
+    .role-card .icon{display:inline-block;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+    .role-card:hover .icon{transform:scale(1.45) rotate(-10deg)}
     .role-card .name,.role-card .desc{transition:color .18s ease}
-    .role-card:hover .name{color:#fff}
-    .role-card:hover .desc{color:#cbd5e1}
-    .role-card.selected{box-shadow:0 0 0 2px rgba(59,130,246,.45);animation:rolePulse 2.2s ease-in-out infinite}
-    @keyframes rolePulse{
-      0%,100%{box-shadow:0 0 0 2px rgba(59,130,246,.45)}
-      50%{box-shadow:0 0 0 6px rgba(59,130,246,.12)}
-    }
+    .role-card:hover .name{color:#fff;text-shadow:0 0 12px rgba(255,255,255,.35)}
+    .role-card:hover .desc{color:#e2e8f0}
+
+    /* Выбранная карточка — яркая пульсация своего цвета */
+    .role-card[data-role="owner"].selected{border-color:#38bdf8;background:rgba(56,189,248,.14);animation:pulseBlue 2s ease-in-out infinite}
+    .role-card[data-role="carrier"].selected{border-color:#4ade80;background:rgba(74,222,128,.14);animation:pulseGreen 2s ease-in-out infinite}
+    .role-card[data-role="control"].selected{border-color:#e879f9;background:rgba(232,121,249,.14);animation:pulsePink 2s ease-in-out infinite}
+    @keyframes pulseBlue{0%,100%{box-shadow:0 0 0 3px rgba(56,189,248,.5)}50%{box-shadow:0 0 0 9px rgba(56,189,248,.1)}}
+    @keyframes pulseGreen{0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.5)}50%{box-shadow:0 0 0 9px rgba(74,222,128,.1)}}
+    @keyframes pulsePink{0%,100%{box-shadow:0 0 0 3px rgba(232,121,249,.5)}50%{box-shadow:0 0 0 9px rgba(232,121,249,.1)}}
+
+    /* Кнопка «Войти» — градиент и свечение */
+    #loginBtn{background:linear-gradient(135deg,#3b82f6,#38bdf8);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+    #loginBtn:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 8px 24px rgba(56,189,248,.5)}
+    #loginBtn:active{transform:translateY(0);box-shadow:none}
+
     #loginBtn{transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
     #loginBtn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(59,130,246,.4)}
     #loginBtn:active{transform:translateY(0);box-shadow:none}
