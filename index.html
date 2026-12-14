@@ -895,7 +895,7 @@ document.getElementById('applyListFilters').addEventListener('click',()=>renderL
 document.getElementById('resetListFilters').addEventListener('click',()=>{['lDateFrom','lDateTo','lCustomer','lCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderList();});
 
 function getFilteredData(){const from=document.getElementById('rDateFrom').value,to=document.getElementById('rDateTo').value,cust=document.getElementById('rCustomer').value,mat=document.getElementById('rMaterial').value,carr=document.getElementById('rCarrier').value,per=document.getElementById('rPeriod').value;return getVisibleEntries().filter(e=>{if(from&&e.date<from)return false;if(to&&e.date>to)return false;if(cust&&e.customer!==cust)return false;if(mat&&e.material!==mat)return false;if(carr&&e.carrier!==carr)return false;if(per&&e.period!==per)return false;return true;});}
-function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,net:0,income:0,incomeVat:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.net+=num(e.net);n.income+=num(e.income)-taxOf(e);n.incomeVat+=num(e.income);});return tree;}
+function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.income+=num(e.income)-taxOf(e);n.incomeVat+=num(e.income);n.vat+=taxOf(e);});return tree;}
 function renderMatIncome(data){
   const card=document.getElementById('matIncomeCard');
   const tbody=document.getElementById('matIncomeBody');
@@ -941,13 +941,13 @@ function applyReport(){
   const thead=document.querySelector('#screen-report .report-table thead tr');
   if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
     +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
-    +'<th class="num">Итог − ДТ</th><th class="num">Доход</th><th class="num">Доход (с НДС)</th>';
+    +'<th class="num">НДС к уплате</th><th class="num">Доход</th><th class="num">Доход (с НДС)</th>';
 
   const tree=buildHierarchy(data);
   const tbody=document.getElementById('hierBody');
   let html='';
   const round2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
-  const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.net&&!o.income&&!o.incomeVat;
+  const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.income&&!o.incomeVat&&!o.vat;
 
   /* Блок материалов вверху: наш доход с НДС по каждому материалу */
   const m={};
@@ -969,7 +969,7 @@ function applyReport(){
   }
 
   /* Детализация */
-  let grand={weight:0,ourPay:0,carrPay:0,net:0,income:0,incomeVat:0};
+  let grand={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};
   Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{
     Object.keys(tree[carrier]).sort().forEach(period=>{
       Object.keys(tree[carrier][period]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(customer=>{
@@ -980,15 +980,15 @@ function applyReport(){
         mats.forEach(material=>{
           const n=tree[carrier][period][customer][material];
           n.weight=round2(n.weight);n.ourPay=round2(n.ourPay);n.carrPay=round2(n.carrPay);
-          n.net=round2(n.net);n.income=round2(n.income);n.incomeVat=round2(n.incomeVat);
+          n.income=round2(n.income);n.incomeVat=round2(n.incomeVat);n.vat=round2(n.vat);
           grand.weight+=n.weight;grand.ourPay+=n.ourPay;grand.carrPay+=n.carrPay;
-          grand.net+=n.net;grand.income+=n.income;grand.incomeVat+=n.incomeVat;
+          grand.income+=n.income;grand.incomeVat+=n.incomeVat;grand.vat+=n.vat;
           const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
           html+='<tr class="lvl-material"><td>'+esc(label)+'</td>'
             +'<td class="num">'+fmt(n.weight)+'</td>'
             +'<td class="num">'+fmt(n.ourPay)+'</td>'
             +'<td class="num">'+fmt(n.carrPay)+'</td>'
-            +'<td class="num">'+fmt(n.net)+'</td>'
+            +'<td class="num">'+fmt(n.vat)+'</td>'
             +'<td class="num">'+fmt(n.income)+'</td>'
             +'<td class="num">'+fmt(n.incomeVat)+'</td></tr>';
         });
@@ -997,14 +997,15 @@ function applyReport(){
   });
 
   grand.weight=round2(grand.weight);grand.ourPay=round2(grand.ourPay);
-  grand.carrPay=round2(grand.carrPay);grand.net=round2(grand.net);
+  grand.carrPay=round2(grand.carrPay);
   grand.income=round2(grand.income);grand.incomeVat=round2(grand.incomeVat);
+  grand.vat=round2(grand.vat);
   if(!isZ(grand)){
     html+='<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>'
       +'<td class="num">'+fmt(grand.weight)+'</td>'
       +'<td class="num">'+fmt(grand.ourPay)+'</td>'
       +'<td class="num">'+fmt(grand.carrPay)+'</td>'
-      +'<td class="num">'+fmt(grand.net)+'</td>'
+      +'<td class="num">'+fmt(grand.vat)+'</td>'
       +'<td class="num">'+fmt(grand.income)+'</td>'
       +'<td class="num">'+fmt(grand.incomeVat)+'</td></tr>';
   }
