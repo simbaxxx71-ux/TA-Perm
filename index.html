@@ -2045,19 +2045,24 @@ window.normDate=normDate;
 <script>
 /* Самосвал: «драйв» на добавлении, «высыпание груза» на изменении */
 (function(){
-    function playTruck(mode, btn){
+  function playTruck(mode, btn){
     const ov=document.getElementById('truckAnim');
     if(!ov) return;
     let r = btn ? btn.getBoundingClientRect() : null;
     if(!r || !r.width || !r.height){
       r = {left:(window.innerWidth-220)/2, top:window.innerHeight/2-22, width:220, height:44};
     }
-    const h = 64; /* высота зоны анимации над кнопкой */
-    let top = r.top - h - 4;             /* над кнопкой */
-    if(top < 4) top = r.bottom + 4;      /* если кнопка у верха экрана — под ней */
-    ov.style.left=r.left+'px';
+    /* не даём зоне анимации вылезти за экран по горизонтали */
+    let left = r.left;
+    const w = Math.max(r.width,220);
+    if(left + w > window.innerWidth - 8) left = window.innerWidth - 8 - w;
+    if(left < 8) left = 8;
+    const h = 64;
+    let top = r.top - h - 4;
+    if(top < 4) top = r.bottom + 4;
+    ov.style.left=left+'px';
     ov.style.top=top+'px';
-    ov.style.width=Math.max(r.width,220)+'px';
+    ov.style.width=w+'px';
     ov.style.height=h+'px';
     ov.innerHTML='<div class="truck-wrap '+(mode==='dump'?'t-dump':'t-drive')+'">'
       +'<div class="truck">'
@@ -2070,17 +2075,24 @@ window.normDate=normDate;
     setTimeout(function(){ ov.classList.add('hidden'); ov.innerHTML=''; }, mode==='dump'?2800:1600);
   }
 
-  /* Добавить запись / Сохранить — самосвал проезжает по кнопке */
+  function isEditBtn(b){
+    if(!b) return false;
+    const t=(b.textContent||'');
+    const oc=(b.getAttribute('onclick')||'');
+    return t.indexOf('Изменить')>=0 || t.indexOf('✏')>=0 || oc.indexOf('editEntry')>=0;
+  }
+
+  /* Добавить запись / Сохранить — самосвал проезжает над кнопкой */
   document.getElementById('entryForm').addEventListener('submit',function(){
     playTruck('drive', document.getElementById('submitBtn'));
   });
 
-  /* Изменить в списке — самосвал высыпает груз на самой кнопке */
+  /* Изменить — ловим на перехвате, узнаём кнопку и по тексту, и по onclick */
   document.getElementById('entryList').addEventListener('click',function(e){
-    const b=e.target.closest('button');
+    const b=e.target.closest('button') || e.target.closest('[onclick*="editEntry"]');
     if(!b) return;
-    if(b.textContent.indexOf('Изменить')>=0) playTruck('dump', b);
-  });
+    if(isEditBtn(b)) playTruck('dump', b);
+  }, true);
 })();
 </script>
 
