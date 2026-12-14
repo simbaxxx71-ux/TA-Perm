@@ -906,9 +906,9 @@ function applyReport(){
 
   const thead=document.querySelector('#screen-report .report-table thead tr');
   if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
-    +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>'
-    +'<th class="num">Стоимость материалов</th><th class="num">НДС к уплатe</th>'
-    +'<th class="num">Доход</th><th class="num">Доход (с НДС)</th>';
+    +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Стоимость материалов</th>'
+    +'<th class="num">Оплата перев.</th><th class="num">Доход (с НДС)</th>'
+    +'<th class="num">НДС к уплате</th><th class="num">Доход</th>';
 
   const tree=buildHierarchy(data);
   const tbody=document.getElementById('hierBody');
@@ -936,11 +936,11 @@ function applyReport(){
           html+='<tr class="lvl-material"><td>'+esc(label)+'</td>'
             +'<td class="num">'+fmt(n.weight)+'</td>'
             +'<td class="num">'+fmt(n.ourPay)+'</td>'
-            +'<td class="num">'+fmt(n.carrPay)+'</td>'
             +'<td class="num">'+fmt(n.matTotal)+'</td>'
+            +'<td class="num">'+fmt(n.carrPay)+'</td>'
+            +'<td class="num">'+fmt(n.incomeVat)+'</td>'
             +'<td class="num">'+fmt(n.vat)+'</td>'
-            +'<td class="num">'+fmt(n.income)+'</td>'
-            +'<td class="num">'+fmt(n.incomeVat)+'</td></tr>';
+            +'<td class="num">'+fmt(n.income)+'</td></tr>';
         });
       });
     });
@@ -954,11 +954,11 @@ function applyReport(){
     html+='<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>'
       +'<td class="num">'+fmt(grand.weight)+'</td>'
       +'<td class="num">'+fmt(grand.ourPay)+'</td>'
-      +'<td class="num">'+fmt(grand.carrPay)+'</td>'
       +'<td class="num">'+fmt(grand.matTotal)+'</td>'
+      +'<td class="num">'+fmt(grand.carrPay)+'</td>'
+      +'<td class="num">'+fmt(grand.incomeVat)+'</td>'
       +'<td class="num">'+fmt(grand.vat)+'</td>'
-      +'<td class="num">'+fmt(grand.income)+'</td>'
-      +'<td class="num">'+fmt(grand.incomeVat)+'</td></tr>';
+      +'<td class="num">'+fmt(grand.income)+'</td></tr>';
   }
   tbody.innerHTML=html||'<tr><td colspan="8" class="empty">Нет данных</td></tr>';
 }
