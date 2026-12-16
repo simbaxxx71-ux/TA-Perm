@@ -2405,7 +2405,7 @@ window.normDate=normDate;
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
-<!-- ===== БЛОК: TRANSAUTO — МЕНЮ, АВТООТКРЫТИЕ, УМНЫЙ ПОИСК БАЗЫ ===== -->
+<!-- ===== БЛОК: TRANSAUTO — МЕНЮ, АВТООТКРЫТИЕ, ДИАГНОСТИКА ===== -->
 <script>
 (function(){
   if(window.__taOverlayInit) return;
@@ -2414,13 +2414,13 @@ window.normDate=normDate;
   var panel = document.getElementById('taPanel');
   if(!panel) return;
 
-  /* Панель — полноэкранный слой поверх экрана «Просмотр» */
+  /* Панель — полноэкранный слой поверх обычного экрана */
   var st = document.createElement('style');
   st.textContent = '#taPanel{position:fixed;inset:0;z-index:450;overflow:auto}'
     + '#taPanel .ta-frame{margin:20px auto}';
   document.head.appendChild(st);
 
-  /* Кнопка «В НАЧАЛО» в шапке */
+  /* Кнопка «В НАЧАЛО» */
   var head = panel.querySelector('.ta-head');
   var back = document.getElementById('taBackBtn');
   if(head && !back){
@@ -2434,7 +2434,7 @@ window.normDate=normDate;
     head.appendChild(back);
   }
 
-  /* Плавающая кнопка меню */
+  /* Кнопка меню в углу */
   var menuBtn = document.getElementById('taMenuBtn');
   if(!menuBtn){
     menuBtn = document.createElement('button');
@@ -2455,39 +2455,60 @@ window.normDate=normDate;
   });
   if(back) back.addEventListener('click', hidePanel);
 
-  /* ===== АВТООТКРЫТИЕ ДЛЯ КОНТРОЛЯ ===== */
+  /* ===== ПОМОЩНИКИ ===== */
+
+  /* Мы ещё на экране выбора роли? Видимы и «Владелец», и «Перевозчик»? */
+  function onRoleSelectScreen(){
+    var own=false, car=false;
+    var els=document.querySelectorAll('button, .role-card, div, span');
+    for(var i=0;i<els.length;i++){
+      var el=els[i];
+      if(el.offsetParent===null) continue; /* скрытые не считаем */
+      var t=(el.textContent||'').trim();
+      if(t.length<40){
+        if(t.indexOf('Владелец')>=0) own=true;
+        if(t.indexOf('Перевозчик')>=0) car=true;
+      }
+      if(own && car) return true;
+    }
+    return false;
+  }
+
   function isControlRole(){
     var v;
-    if(window.currentRole === 'control' || window.currentRole === 'Контроль') return true;
-    var keys = ['role','currentRole','userRole','selectedRole','app_role','transauto_role'];
+    if(window.currentRole==='control' || window.currentRole==='Контроль') return true;
+    var keys=['role','currentRole','userRole','selectedRole','app_role','transauto_role'];
     for(var i=0;i<keys.length;i++){
-      v = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+      v=localStorage.getItem(keys[i])||sessionStorage.getItem(keys[i]);
       if(v && (v.toLowerCase()==='control' || v.toLowerCase()==='контроль')) return true;
     }
     return false;
   }
-  /* Клик по кнопке входа со словом «Контроль» — тоже считаем входом */
+
+  /* Открытие — только после входа: клик по кнопке «Контроль» И экран выбора роли уже скрыт */
   document.addEventListener('click', function(e){
-    var t = (e.target.textContent || '').trim();
-    if(t.indexOf('Контроль') >= 0 && t.length < 30 && panel.classList.contains('hidden')){
-      setTimeout(showPanel, 300); /* даём приложению переключить экран */
-    }
+    var t=(e.target.textContent||'').trim();
+    if(t.indexOf('Контроль')<0 || t.length>=30) return;
+    setTimeout(function(){
+      if(!onRoleSelectScreen() && panel.classList.contains('hidden')) showPanel();
+    }, 400);
   }, true);
-  /* Плюс проверка раз в полсекунды */
-  var opened = false;
-  var timer = setInterval(function(){
-    if(isControlRole() && !opened){
-      opened = true; clearInterval(timer); showPanel();
+
+  /* Подстраховка: роль известна, а экрана выбора роли больше нет */
+  var opened=false;
+  var timer=setInterval(function(){
+    if(opened) return;
+    if(isControlRole() && !onRoleSelectScreen()){
+      opened=true; clearInterval(timer); showPanel();
     }
   }, 500);
 
-  /* ===== УМНЫЙ ПОИСК БАЗЫ И ДАННЫХ ЗА ВЧЕРА ===== */
+  /* ===== ДАННЫЕ ЗА ВЧЕРА ===== */
   var PALETTE=['#fbbf24','#10b981','#3b82f6','#ef4444','#a78bfa',
                '#f472b6','#22d3ee','#fb923c','#4ade80','#f87171'];
 
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-
   function pad(n){return String(n).padStart(2,'0');}
   function yesterday(){
     var d=new Date(); d.setDate(d.getDate()-1);
@@ -2495,12 +2516,12 @@ window.normDate=normDate;
   }
   function normDate(v){
     if(!v) return '';
-    v = String(v).trim();
-    var m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);      /* 15.12.2026 */
+    v=String(v).trim();
+    var m=v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
     if(m) return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
-    m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);            /* 2026-12-15 */
+    m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if(m) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
-    if(/^\d{10,13}$/.test(v)){                              /* timestamp */
+    if(/^\d{10,13}$/.test(v)){
       var n=parseInt(v,10); if(v.length===10) n*=1000;
       var d=new Date(n);
       return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -2556,10 +2577,9 @@ window.normDate=normDate;
     var database=findDb();
     if(!database){
       if(flow) flow.innerHTML='<div class="ta-note">База данных не найдена — см. консоль (F12)</div>';
-      console.log('[TRANSAUTO] Не нашёл объект базы. Проверьте имена: db, database, dbRef, firebase.database()');
+      console.log('[TRANSAUTO] Не нашёл объект базы: db, database, dbRef, firebase.database()');
       return;
     }
-    /* Читаем всю ветку без orderBy — так не нужна индексация */
     var paths=['entries','records','zapisi','transauto'];
     var yd=yesterday();
     var done=false;
@@ -2568,11 +2588,10 @@ window.normDate=normDate;
       if(done) return;
       database.ref(paths[pi]).once('value').then(function(snap){
         if(done) return;
-        var rowsMap={}, carriersMap={}, total=0;
+        var rowsMap={}, carriersMap={};
         snap.forEach(function(ch){
           var e=ch.val()||{};
           if(normDate(e.date)!==yd) return;
-          total++;
           var m=e.material||e.materialName||'', cu=e.customer||e.client||'', car=e.carrier||e.carrierName||'';
           if(!cu && !m) return;
           var key=cu+'||'+m;
@@ -2587,23 +2606,23 @@ window.normDate=normDate;
           done=true;
           render({rows:rows, carriers:Object.keys(carriersMap), trips:carriersMap});
         } else {
-          tryPath(pi+1); /* ветка пустая — пробуем следующую */
+          tryPath(pi+1);
         }
       }).catch(function(err){
-        console.error('[TRANSAUTO] Ошибка чтения:',err);
-        if(!done){ done=true;
-          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения базы — см. консоль</div>';
+        /* Показываем сам текст ошибки прямо в панели */
+        console.error('[TRANSAUTO] Ошибка чтения:', err);
+        if(!done){
+          done=true;
+          var msg=(err && err.message) ? err.message : String(err);
+          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
+          if(status) status.textContent='ERROR';
         }
       });
     }
     tryPath(0);
   }
 
-  /* Грузим данные заранее — чтобы при открытии панели всё уже было готово */
   setTimeout(loadData, 1200);
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
-
-</body>
-</html>
