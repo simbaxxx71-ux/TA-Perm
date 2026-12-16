@@ -2405,20 +2405,27 @@ window.normDate=normDate;
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
-<!-- ===== БЛОК: ОТКРЫТИЕ ПАНЕЛИ TRANSAUTO ДЛЯ РОЛИ КОНТРОЛЬ ===== -->
+<!-- ===== БЛОК: TRANSAUTO МЕНЮ + ПОЛНОЭКРАННЫЙ РЕЖИМ + АВТООТКРЫТИЕ ===== -->
 <script>
 (function(){
-  if(window.__taOpenerInit) return;
-  window.__taOpenerInit = true;
+  if(window.__taOverlayInit) return;
+  window.__taOverlayInit = true;
 
-  var panel    = document.getElementById('taPanel');
-  var startBtn = document.getElementById('controlViewBtn');
+  var panel = document.getElementById('taPanel');
   if(!panel) return;
 
-  /* Кнопку «В начало» добавляем в шапку панели */
+  /* 1. Панель — полноэкранный слой ПОВЕРХ обычного экрана «Просмотр» */
+  var fixStyle = document.createElement('style');
+  fixStyle.textContent =
+    '#taPanel{position:fixed;inset:0;z-index:450;overflow:auto}' +
+    '#taPanel .ta-frame{margin:20px auto}';
+  document.head.appendChild(fixStyle);
+
+  /* 2. Кнопка «В НАЧАЛО» в шапке панели */
   var head = panel.querySelector('.ta-head');
-  if(head && !document.getElementById('taBackBtn')){
-    var back = document.createElement('button');
+  var back = document.getElementById('taBackBtn');
+  if(head && !back){
+    back = document.createElement('button');
     back.id = 'taBackBtn';
     back.textContent = 'В НАЧАЛО';
     back.style.cssText = 'margin-left:10px;padding:4px 12px;border-radius:6px;'
@@ -2428,69 +2435,58 @@ window.normDate=normDate;
     back.onmouseover = function(){ back.style.background='rgba(0,255,255,.15)'; };
     back.onmouseout  = function(){ back.style.background='transparent'; };
     head.appendChild(back);
-
-    back.addEventListener('click', function(){
-      panel.classList.add('hidden');
-      var sp = document.getElementById('controlStartPage');
-      if(sp) sp.classList.remove('hidden');
-    });
   }
 
-  /* Открытие панели по кнопке «Просмотр» */
-  if(startBtn){
-    startBtn.addEventListener('click', function(){
-      /* Скрываем стартовый экран Контроля, показываем панель */
-      var sp = document.getElementById('controlStartPage');
-      if(sp) sp.classList.add('hidden');
-      panel.classList.remove('hidden');
-    });
+  /* 3. Плавающая кнопка меню в правом нижнем углу */
+  var menuBtn = document.getElementById('taMenuBtn');
+  if(!menuBtn){
+    menuBtn = document.createElement('button');
+    menuBtn.id = 'taMenuBtn';
+    menuBtn.textContent = '◈ TRANSAUTO';
+    menuBtn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:500;'
+      + 'padding:12px 20px;border-radius:10px;cursor:pointer;'
+      + 'font-family:\'Courier New\',monospace;font-weight:bold;letter-spacing:2px;font-size:.85rem;'
+      + 'color:#f9a8ff;background:rgba(40,0,70,.85);'
+      + 'border:2px solid rgba(240,0,255,.9);'
+      + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
+    menuBtn.onmouseover = function(){ menuBtn.style.background='rgba(90,0,150,.9)'; };
+    menuBtn.onmouseout  = function(){ menuBtn.style.background='rgba(40,0,70,.85)'; };
+    document.body.appendChild(menuBtn);
   }
 
-  /* Автооткрытие при входе под ролью control (если такой механизм есть) */
-  document.addEventListener('click', function(){
-    if(window.currentRole === 'control' && panel.classList.contains('hidden')){
-      var sp = document.getElementById('controlStartPage');
-      if(sp && !sp.classList.contains('hidden')) return; /* ждём нажатия кнопки */
-      /* если стартовый экран уже скрыт — показываем панель */
-      if(!sp) panel.classList.remove('hidden');
-    }
-  }, true);
-})();
-</script>
-<!-- ===== КОНЕЦ БЛОКА ===== -->
-<!-- ===== БЛОК: КНОПКА МЕНЮ TRANSAUTO ===== -->
-<script>
-(function(){
-  if(window.__taMenuInit) return;
-  window.__taMenuInit = true;
+  function showPanel(){
+    panel.classList.remove('hidden');
+    menuBtn.textContent = '✕ ЗАКРЫТЬ';
+  }
+  function hidePanel(){
+    panel.classList.add('hidden');
+    menuBtn.textContent = '◈ TRANSAUTO';
+  }
 
-  var panel = document.getElementById('taPanel');
-  if(!panel) return;
-
-  /* Кнопка открывашки: закреплена в правом нижнем углу */
-  var btn = document.createElement('button');
-  btn.id = 'taMenuBtn';
-  btn.textContent = '◈ TRANSAUTO';
-  btn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:500;'
-    + 'padding:12px 20px;border-radius:10px;cursor:pointer;'
-    + 'font-family:\'Courier New\',monospace;font-weight:bold;letter-spacing:2px;font-size:.85rem;'
-    + 'color:#f9a8ff;background:rgba(40,0,70,.85);'
-    + 'border:2px solid rgba(240,0,255,.9);'
-    + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
-  btn.onmouseover = function(){ btn.style.background='rgba(90,0,150,.9)'; };
-  btn.onmouseout  = function(){ btn.style.background='rgba(40,0,70,.85)'; };
-  document.body.appendChild(btn);
-
-  btn.addEventListener('click', function(){
-    var isHidden = panel.classList.contains('hidden');
-    if(isHidden){
-      panel.classList.remove('hidden');
-      btn.textContent = '✕ ЗАКРЫТЬ';
-    } else {
-      panel.classList.add('hidden');
-      btn.textContent = '◈ TRANSAUTO';
-    }
+  menuBtn.addEventListener('click', function(){
+    panel.classList.contains('hidden') ? showPanel() : hidePanel();
   });
+  if(back) back.addEventListener('click', hidePanel);
+
+  /* 4. Автооткрытие при входе под ролью «Контроль» */
+  var opened = false;
+  var timer = setInterval(function(){
+    var isControl = false;
+
+    if(typeof window.currentRole !== 'undefined' && window.currentRole === 'control'){
+      isControl = true;
+    }
+    if(!isControl){
+      var saved = localStorage.getItem('role') || localStorage.getItem('currentRole');
+      if(saved === 'control') isControl = true;
+    }
+
+    if(isControl && !opened){
+      opened = true;
+      clearInterval(timer);
+      showPanel(); /* экран «Просмотр» остаётся под панелью нетронутым */
+    }
+  }, 500);
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
