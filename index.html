@@ -2340,6 +2340,17 @@ window.normDate=normDate;
     +'#taPanel .ta-box{animation:taMove 5s linear infinite !important;'
     +'border-radius:6px;box-shadow:0 0 10px currentColor;}';
   document.head.appendChild(st2);
+    /* Читаемость узлов: размер, перенос текста, яркий текст */
+  var st3=document.createElement('style');
+  st3.textContent=
+    '#taPanel .ta-row{display:flex;align-items:center;gap:14px}'
+    +'#taPanel .ta-node{flex:0 0 200px;min-height:64px;display:flex;'
+    +'align-items:center;justify-content:center;padding:8px 16px;'
+    +'box-sizing:border-box;cursor:default}'
+    +'#taPanel .ta-node-label{font-size:.82rem;line-height:1.25;text-align:center;'
+    +'overflow-wrap:anywhere;text-shadow:0 0 6px rgba(255,255,255,.35)}'
+    +'#taPanel .ta-lane{flex:1 1 auto;position:relative;min-width:80px}';
+  document.head.appendChild(st3);
 
   /* Кнопка «В НАЧАЛО» */
   var head = panel.querySelector('.ta-head');
@@ -2465,7 +2476,7 @@ window.normDate=normDate;
     return null;
   }
 
-  /* Отрисовка: материал — цветной круг СЛЕВА, заказчик — зелёный квадрат СПРАВА */
+   /* Отрисовка: материал — цветной овал СЛЕВА, заказчик — зелёный квадрат СПРАВА */
   function render(data){
     var flow=document.getElementById('taFlow');
     var legend=document.getElementById('taLegend');
@@ -2489,14 +2500,14 @@ window.normDate=normDate;
         boxes+='<span class="ta-box" style="background:'+col+';color:'+col+';'
           +'top:'+(-18+i*20)+'px;animation-delay:'+(-i*2.2)+'s"></span>';
       }
-      /* МАТЕРИАЛ слева (круг) → ЗАКАЗЧИК справа (зелёный сглаженный квадрат) */
+      /* МАТЕРИАЛ слева (цветной овал, светлый текст) → ЗАКАЗЧИК справа (зелёный квадрат) */
       return '<div class="ta-row">'
-        +'<div class="ta-node" style="border-radius:50%;border:2px solid '+col+';'
-          +'color:'+col+';background:rgba(0,0,0,.25);box-shadow:0 0 14px '+col+'66">'
+        +'<div class="ta-node" style="border-radius:32px;border:2px solid '+col+';'
+          +'color:#ffffff;background:'+col+'22;box-shadow:0 0 16px '+col+'88,inset 0 0 12px '+col+'44">'
           +'<span class="ta-node-label">'+esc(r.material)+'</span></div>'
         +'<div class="ta-lane">'+boxes+'</div>'
         +'<div class="ta-node" style="border-radius:16px;border:2px solid #34d399;'
-          +'color:#a7f3d0;background:rgba(52,211,153,.06);box-shadow:0 0 16px rgba(52,211,153,.30)">'
+          +'color:#ffffff;background:rgba(52,211,153,.14);box-shadow:0 0 16px rgba(52,211,153,.45)">'
           +'<span class="ta-node-label">'+esc(r.customer)+'</span></div>'
         +'</div>';
     }).join('');
