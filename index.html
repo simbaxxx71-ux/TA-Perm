@@ -2319,51 +2319,51 @@ window.normDate=normDate;
     });
   }
 
-  function render(data){
-    const flow=document.getElementById('taFlow');
-    const legend=document.getElementById('taLegend');
-    const status=document.getElementById('taStatus');
-    if(!flow) return;
-
+    function render(data){
+    var flow=document.getElementById('taFlow');
+    var legend=document.getElementById('taLegend');
+    var status=document.getElementById('taStatus');
     if(!data.rows.length){
       flow.innerHTML='<div class="ta-note">Нет данных за вчерашний день</div>';
-      legend.innerHTML='';
       if(status) status.textContent='NO DATA';
       return;
     }
 
-    /* Цвет закрепляем за именем перевозчика */
-    const carrierColor={};
-    data.carriers.forEach(function(name,i){
-      carrierColor[name]=PALETTE[i%PALETTE.length];
-    });
+    /* уникальные материалы — каждому свой цвет */
+    var materials=[], matColor={};
+    data.rows.forEach(function(r){ if(materials.indexOf(r.material)<0) materials.push(r.material); });
+    materials.forEach(function(n,i){ matColor[n]=PALETTE[i%PALETTE.length]; });
 
-    /* Ряды: пары заказчик+материал, внутри — перевозчики этой пары */
     flow.innerHTML=data.rows.map(function(r){
-      const boxes=r.carriers.map(function(carName,idx){
-        const col=carrierColor[carName]||'#22d3ee';
-        return '<span class="ta-box" style="background:'+col+';color:'+col+';'
-          +'top:'+(-20+idx*22)+'px;margin-top:0;'
-          +'animation-delay:'+(-idx*2.4)+'s"></span>';
-      }).join('');
+      var col=matColor[r.material]||'#22d3ee';
+      var nBoxes=Math.max(1,Math.min(4,(r.carriers&&r.carriers.length)||2));
+      var boxes='';
+      for(var i=0;i<nBoxes;i++){
+        boxes+='<span class="ta-box" style="background:'+col+';color:'+col+';'
+          +'top:'+(-18+i*20)+'px;animation-delay:'+(-i*2.2)+'s"></span>';
+      }
+      /* МАТЕРИАЛ слева (круг, цветной) → ЗАКАЗЧИК справа (зелёный квадрат) */
       return '<div class="ta-row">'
-        +'<div class="ta-node ta-cust"><span class="ta-node-label">'+esc(r.customer)+'</span></div>'
+        +'<div class="ta-node" style="border-radius:50%;border:2px solid '+col+';'
+          +'color:'+col+';background:rgba(0,0,0,.25);box-shadow:0 0 14px '+col+'66">'
+          +'<span class="ta-node-label">'+esc(r.material)+'</span></div>'
         +'<div class="ta-lane">'+boxes+'</div>'
-        +'<div class="ta-node ta-mat"><span class="ta-node-label">'+esc(r.material)+'</span></div>'
+        +'<div class="ta-node" style="border-radius:16px;border:2px solid #34d399;'
+          +'color:#a7f3d0;background:rgba(52,211,153,.06);box-shadow:0 0 16px rgba(52,211,153,.30)">'
+          +'<span class="ta-node-label">'+esc(r.customer)+'</span></div>'
         +'</div>';
     }).join('');
 
-    /* Легенда: цвет + имя перевозчика + рейсы за вчера */
-    legend.innerHTML=data.carriers.map(function(name){
-      const col=carrierColor[name];
-      const trips=data.trips[name]||0;
+    /* легенда — по цветам материалов */
+    legend.innerHTML=materials.map(function(n){
+      var col=matColor[n];
       return '<span class="ta-leg-item">'
-        +'<span class="ta-leg-box" style="background:'+col+';color:'+col+'"></span>'
-        +esc(name)+' — '+trips+' р.</span>';
+        +'<span class="ta-leg-box" style="background:'+col+';color:'+col+';border-radius:50%"></span>'
+        +esc(n)+'</span>';
     }).join('');
-
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
+
 
   /* Читаем записи за вчера ОДИН раз */
   const yd=yesterdayStr();
@@ -2419,6 +2419,17 @@ window.normDate=normDate;
   st.textContent = '#taPanel{position:fixed;inset:0;z-index:450;overflow:auto}'
     + '#taPanel .ta-frame{margin:20px auto}';
   document.head.appendChild(st);
+    /* движение от материала (слева) к заказчику (справа) + сглаживание */
+  var st2=document.createElement('style');
+  st2.textContent=
+    '@keyframes taMove{0%{transform:translateX(0) scale(.9);opacity:0}'
+    +'12%{transform:translateX(20px) scale(1);opacity:1}'
+    +'88%{transform:translateX(140px) scale(1);opacity:1}'
+    +'100%{transform:translateX(160px) scale(.9);opacity:0}}'
+    +'#taPanel .ta-box{animation:taMove 5s linear infinite !important;'
+    +'border-radius:6px;box-shadow:0 0 10px currentColor;}';
+  document.head.appendChild(st2);
+
 
   /* Кнопка «В НАЧАЛО» */
   var head = panel.querySelector('.ta-head');
