@@ -2640,7 +2640,7 @@ window.normDate=normDate;
         var r=collectEntries(snap.val());
         finish(r);
       });
-    }).catch(function(err){
+     }).catch(function(err){
       console.error('[TRANSAUTO] Ошибка чтения:', err);
       if(!done){
         done=true;
@@ -2652,10 +2652,10 @@ window.normDate=normDate;
       }
     });
   }
-    tryPath(0);
-  }
 
+  /* Грузим данные заранее — чтобы при открытии панели всё уже было готово */
   setTimeout(loadData, 1200);
 })();
 </script>
+
 <!-- ===== КОНЕЦ БЛОКА ===== -->
