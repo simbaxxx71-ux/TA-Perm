@@ -2458,6 +2458,42 @@ window.normDate=normDate;
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
+<!-- ===== БЛОК: КНОПКА МЕНЮ TRANSAUTO ===== -->
+<script>
+(function(){
+  if(window.__taMenuInit) return;
+  window.__taMenuInit = true;
+
+  var panel = document.getElementById('taPanel');
+  if(!panel) return;
+
+  /* Кнопка открывашки: закреплена в правом нижнем углу */
+  var btn = document.createElement('button');
+  btn.id = 'taMenuBtn';
+  btn.textContent = '◈ TRANSAUTO';
+  btn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:500;'
+    + 'padding:12px 20px;border-radius:10px;cursor:pointer;'
+    + 'font-family:\'Courier New\',monospace;font-weight:bold;letter-spacing:2px;font-size:.85rem;'
+    + 'color:#f9a8ff;background:rgba(40,0,70,.85);'
+    + 'border:2px solid rgba(240,0,255,.9);'
+    + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
+  btn.onmouseover = function(){ btn.style.background='rgba(90,0,150,.9)'; };
+  btn.onmouseout  = function(){ btn.style.background='rgba(40,0,70,.85)'; };
+  document.body.appendChild(btn);
+
+  btn.addEventListener('click', function(){
+    var isHidden = panel.classList.contains('hidden');
+    if(isHidden){
+      panel.classList.remove('hidden');
+      btn.textContent = '✕ ЗАКРЫТЬ';
+    } else {
+      panel.classList.add('hidden');
+      btn.textContent = '◈ TRANSAUTO';
+    }
+  });
+})();
+</script>
+<!-- ===== КОНЕЦ БЛОКА ===== -->
 
 </body>
 </html>
