@@ -2481,6 +2481,9 @@ window.normDate=normDate;
 
      /* Отрисовка: материал — цветной овал СЛЕВА, заказчик — зелёный квадрат СПРАВА;
      легенда: материалы + перевозчики с числом рейсов. Весь текст белый */
+    /* Отрисовка: материал — цветной овал СЛЕВА, заказчик — зелёный квадрат СПРАВА;
+     кубики на полосе = ПЕРЕВОЗЧИКИ, у каждого свой цвет;
+     легенда — только перевозчики */
   function render(data){
     var flow=document.getElementById('taFlow');
     var legend=document.getElementById('taLegend');
@@ -2491,23 +2494,32 @@ window.normDate=normDate;
       return;
     }
 
-    /* уникальные материалы — каждому свой цвет */
+    /* уникальные материалы — каждому свой цвет (для узлов слева) */
     var materials=[], matColor={};
     data.rows.forEach(function(r){ if(materials.indexOf(r.material)<0) materials.push(r.material); });
     materials.forEach(function(n,i){ matColor[n]=PALETTE[i%PALETTE.length]; });
 
+    /* уникальные перевозчики — каждому СВОЙ цвет (кубики + легенда) */
+    var carriers=[], carColor={};
+    data.rows.forEach(function(r){
+      (r.carriers||[]).forEach(function(c){
+        if(carriers.indexOf(c)<0) carriers.push(c);
+      });
+    });
+    carriers.forEach(function(n,i){ carColor[n]=PALETTE[i%PALETTE.length]; });
+
     flow.innerHTML=data.rows.map(function(r){
-      var col=matColor[r.material]||'#22d3ee';
-      var nBoxes=Math.max(1,Math.min(4,(r.carriers&&r.carriers.length)||2));
-      var boxes='';
-      for(var i=0;i<nBoxes;i++){
-        boxes+='<span class="ta-box" style="background:'+col+';color:'+col+';'
-          +'top:'+(-18+i*20)+'px;animation-delay:'+(-i*2.2)+'s"></span>';
-      }
+      var mcol=matColor[r.material]||'#22d3ee';
+      /* каждый кубик — конкретный перевозчик в его цвете */
+      var boxes=(r.carriers&&r.carriers.length?r.carriers:['—']).map(function(cn,idx){
+        var ccol=carColor[cn]||'#22d3ee';
+        return '<span class="ta-box" style="background:'+ccol+';color:'+ccol+';'
+          +'top:'+(-18+idx*20)+'px;animation-delay:'+(-idx*2.2)+'s"></span>';
+      }).join('');
       /* МАТЕРИАЛ слева (цветной овал) → ЗАКАЗЧИК справа (зелёный квадрат) */
       return '<div class="ta-row">'
-        +'<div class="ta-node" style="border-radius:32px;border:2px solid '+col+';'
-          +'color:#ffffff;background:'+col+'22;box-shadow:0 0 16px '+col+'88,inset 0 0 12px '+col+'44">'
+        +'<div class="ta-node" style="border-radius:32px;border:2px solid '+mcol+';'
+          +'color:#ffffff;background:'+mcol+'22;box-shadow:0 0 16px '+mcol+'88,inset 0 0 12px '+mcol+'44">'
           +'<span class="ta-node-label">'+esc(r.material)+'</span></div>'
         +'<div class="ta-lane">'+boxes+'</div>'
         +'<div class="ta-node" style="border-radius:16px;border:2px solid #34d399;'
@@ -2516,27 +2528,15 @@ window.normDate=normDate;
         +'</div>';
     }).join('');
 
-    /* легенда: строка 1 — материалы, строка 2 — перевозчики с числом рейсов */
-    var legMat=materials.map(function(n){
-      var col=matColor[n];
+    /* легенда: только перевозчики, каждый в своём цвете (кружок = кубик) */
+    legend.innerHTML=carriers.map(function(n){
+      var col=carColor[n];
       return '<span class="ta-leg-item">'
         +'<span class="ta-leg-box" style="background:'+col+';color:'+col+';border-radius:50%"></span>'
-        +esc(n)+'</span>';
+        +esc(n)+' — '+(data.trips[n]||0)+' р.</span>';
     }).join('');
-    var carriers=Object.keys(data.trips||{});
-    var legCar=carriers.length ? '<div style="margin-top:8px">'
-      +carriers.map(function(n){
-        var col=matColor[n]||'#22d3ee';
-        /* цвет квадратика перевозчика — нейтральный неоновый, текст белый */
-        return '<span class="ta-leg-item" style="margin-left:14px">'
-          +'<span class="ta-leg-box" style="background:#e879f9;color:#e879f9;border-radius:4px"></span>'
-          +esc(n)+' — '+(data.trips[n]||0)+' р.</span>';
-      }).join('')
-      +'</div>' : '';
-    legend.innerHTML='<div>'+legMat+'</div>'+legCar;
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
-
 
   /* Загрузка: сначала читаем готовые строки со страницы «Просмотр», потом базу */
   function loadData(){
