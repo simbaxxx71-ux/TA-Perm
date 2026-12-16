@@ -2340,7 +2340,7 @@ window.normDate=normDate;
     +'#taPanel .ta-box{animation:taMove 5s linear infinite !important;'
     +'border-radius:6px;box-shadow:0 0 10px currentColor;}';
   document.head.appendChild(st2);
-    /* Читаемость узлов: размер, перенос текста, яркий текст */
+     /* Читаемость: белые подписи везде */
   var st3=document.createElement('style');
   st3.textContent=
     '#taPanel .ta-row{display:flex;align-items:center;gap:14px}'
@@ -2348,8 +2348,11 @@ window.normDate=normDate;
     +'align-items:center;justify-content:center;padding:8px 16px;'
     +'box-sizing:border-box;cursor:default}'
     +'#taPanel .ta-node-label{font-size:.82rem;line-height:1.25;text-align:center;'
-    +'overflow-wrap:anywhere;text-shadow:0 0 6px rgba(255,255,255,.35)}'
-    +'#taPanel .ta-lane{flex:1 1 auto;position:relative;min-width:80px}';
+    +'color:#ffffff !important;overflow-wrap:anywhere;text-shadow:0 0 6px rgba(0,0,0,.8)}'
+    +'#taPanel .ta-lane{flex:1 1 auto;position:relative;min-width:80px}'
+    +'#taPanel .ta-leg-item{color:#ffffff !important;'
+    +'text-shadow:0 0 6px rgba(0,0,0,.8)}'
+    +'#taPanel .ta-status,#taPanel .ta-note,#taPanel .ta-title{color:#ffffff !important}';
   document.head.appendChild(st3);
 
   /* Кнопка «В НАЧАЛО» */
@@ -2476,7 +2479,8 @@ window.normDate=normDate;
     return null;
   }
 
-   /* Отрисовка: материал — цветной овал СЛЕВА, заказчик — зелёный квадрат СПРАВА */
+     /* Отрисовка: материал — цветной овал СЛЕВА, заказчик — зелёный квадрат СПРАВА;
+     легенда: материалы + перевозчики с числом рейсов. Весь текст белый */
   function render(data){
     var flow=document.getElementById('taFlow');
     var legend=document.getElementById('taLegend');
@@ -2500,7 +2504,7 @@ window.normDate=normDate;
         boxes+='<span class="ta-box" style="background:'+col+';color:'+col+';'
           +'top:'+(-18+i*20)+'px;animation-delay:'+(-i*2.2)+'s"></span>';
       }
-      /* МАТЕРИАЛ слева (цветной овал, светлый текст) → ЗАКАЗЧИК справа (зелёный квадрат) */
+      /* МАТЕРИАЛ слева (цветной овал) → ЗАКАЗЧИК справа (зелёный квадрат) */
       return '<div class="ta-row">'
         +'<div class="ta-node" style="border-radius:32px;border:2px solid '+col+';'
           +'color:#ffffff;background:'+col+'22;box-shadow:0 0 16px '+col+'88,inset 0 0 12px '+col+'44">'
@@ -2512,15 +2516,27 @@ window.normDate=normDate;
         +'</div>';
     }).join('');
 
-    /* легенда — по цветам материалов */
-    legend.innerHTML=materials.map(function(n){
+    /* легенда: строка 1 — материалы, строка 2 — перевозчики с числом рейсов */
+    var legMat=materials.map(function(n){
       var col=matColor[n];
       return '<span class="ta-leg-item">'
         +'<span class="ta-leg-box" style="background:'+col+';color:'+col+';border-radius:50%"></span>'
         +esc(n)+'</span>';
     }).join('');
+    var carriers=Object.keys(data.trips||{});
+    var legCar=carriers.length ? '<div style="margin-top:8px">'
+      +carriers.map(function(n){
+        var col=matColor[n]||'#22d3ee';
+        /* цвет квадратика перевозчика — нейтральный неоновый, текст белый */
+        return '<span class="ta-leg-item" style="margin-left:14px">'
+          +'<span class="ta-leg-box" style="background:#e879f9;color:#e879f9;border-radius:4px"></span>'
+          +esc(n)+' — '+(data.trips[n]||0)+' р.</span>';
+      }).join('')
+      +'</div>' : '';
+    legend.innerHTML='<div>'+legMat+'</div>'+legCar;
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
+
 
   /* Загрузка: сначала читаем готовые строки со страницы «Просмотр», потом базу */
   function loadData(){
