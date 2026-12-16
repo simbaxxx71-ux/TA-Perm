@@ -2383,6 +2383,12 @@ window.normDate=normDate;
       + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
     document.body.appendChild(menuBtn);
   }
+    /* Кнопка TRANSAUTO скрыта на экране выбора роли, видна после входа */
+  function syncMenuBtn(){
+    menuBtn.style.display = onRoleSelectScreen() ? 'none' : 'inline-block';
+  }
+  syncMenuBtn();
+  setInterval(syncMenuBtn, 400);
 
   function showPanel(){
     panel.classList.remove('hidden');
