@@ -2571,7 +2571,7 @@ window.normDate=normDate;
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
 
-    function loadData(){
+     function loadData(){
     var flow=document.getElementById('taFlow');
     var status=document.getElementById('taStatus');
     var database=findDb();
@@ -2584,7 +2584,6 @@ window.normDate=normDate;
     var done=false;
 
     function collectEntries(entriesObj){
-      /* entriesObj — объект вида {id: запись} или null */
       var rowsMap={}, carriersMap={};
       Object.keys(entriesObj||{}).forEach(function(id){
         var e=entriesObj[id];
@@ -2612,51 +2611,69 @@ window.normDate=normDate;
               trips:res.carriersMap});
     }
 
-    /* Основной путь: перебираем все комнаты в /rooms и читаем их entries */
-    database.ref('rooms').once('value').then(function(snap){
-      var acc={rowsMap:{}, carriersMap:{}};
-      var foundAnyEntries=false;
-      snap.forEach(function(roomCh){
-        var entries=roomCh.child('entries').val();
-        if(entries){
-          foundAnyEntries=true;
-          var r=collectEntries(entries);
-          /* склеиваем результаты всех комнат */
-          Object.keys(r.rowsMap).forEach(function(k){
-            if(!acc.rowsMap[k]) acc.rowsMap[k]=r.rowsMap[k];
-            else r.rowsMap[k].carriers.forEach(function(c){
-              if(acc.rowsMap[k].carriers.indexOf(c)<0) acc.rowsMap[k].carriers.push(c);
-            });
-          });
-          Object.keys(r.carriersMap).forEach(function(c){
-            acc.carriersMap[c]=(acc.carriersMap[c]||0)+r.carriersMap[c];
-          });
+    /* Ищем ID комнаты: URL, глобальные переменные, localStorage */
+    var roomId=null;
+    var mUrl=location.href.match(/[?&](?:room|roomId|space|spaceId)=([^&\s]+)/);
+    if(mUrl) roomId=decodeURIComponent(mUrl[1]);
+    if(!roomId){
+      for(var k in window){
+        try{
+          if(/room|space/i.test(k) && typeof window[k]==='string' && window[k].length<60){
+            roomId=window[k]; console.log('[TRANSAUTO] ID комнаты из',k,':',roomId); break;
+          }
+        }catch(e){}
+      }
+    }
+    if(!roomId){
+      ['roomId','room','spaceId','space','currentRoom','room_id'].some(function(key){
+        var v=localStorage.getItem(key)||sessionStorage.getItem(key);
+        if(v && v.length<60){ roomId=v; console.log('[TRANSAUTO] ID комнаты из',key,':',v); return true; }
+        return false;
+      });
+    }
+
+    /* Читаем конкретную комнату: rooms/<ID>/entries — это разрешено правилами */
+    if(roomId){
+      database.ref('rooms/'+roomId+'/entries').once('value').then(function(snap){
+        finish(collectEntries(snap.val()));
+      }).catch(function(err){
+        console.error('[TRANSAUTO] Ошибка чтения комнаты:',err);
+        if(!done){
+          done=true;
+          var msg=(err && err.message)?err.message:String(err);
+          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
+          if(status) status.textContent='ERROR';
         }
       });
-      if(foundAnyEntries){ finish(acc); return; }
+      return;
+    }
 
-      /* Запасной путь: топ-уровневая ветка entries (если вдруг есть) */
-      return database.ref('entries').once('value').then(function(snap){
-        var r=collectEntries(snap.val());
-        finish(r);
-      });
-     }).catch(function(err){
-      console.error('[TRANSAUTO] Ошибка чтения:', err);
-      if(!done){
-        done=true;
-        var msg=(err && err.message) ? err.message : String(err);
-        var flow2=document.getElementById('taFlow');
-        if(flow2) flow2.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
-        var st2=document.getElementById('taStatus');
-        if(st2) st2.textContent='ERROR';
+    /* ID не найден — пробуем запасные пути, потом просим подсказку */
+    var paths=['entries','records','zapisi','transauto'];
+    var pi=0;
+    function tryPath(){
+      if(pi>=paths.length){
+        if(!done){
+          done=true;
+          if(flow) flow.innerHTML='<div class="ta-note">ID комнаты не найден. Ctrl+F по файлу: слово rooms. Строку присылайте — впишу ID вручную</div>';
+          if(status) status.textContent='NO ROOM ID';
+        }
+        return;
       }
-    });
+      database.ref(paths[pi]).once('value').then(function(snap){
+        var r=collectEntries(snap.val());
+        if(Object.keys(r.rowsMap).length || pi===paths.length-1) finish(r);
+        else { pi++; tryPath(); }
+      }).catch(function(){ pi++; tryPath(); });
+    }
+    tryPath();
   }
 
   /* Грузим данные заранее — чтобы при открытии панели всё уже было готово */
   setTimeout(loadData, 1200);
 })();
 </script>
+
 
 <!-- ===== КОНЕЦ БЛОКА ===== -->
 </body>
