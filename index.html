@@ -2571,7 +2571,7 @@ window.normDate=normDate;
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
 
-  function loadData(){
+    function loadData(){
     var flow=document.getElementById('taFlow');
     var status=document.getElementById('taStatus');
     var database=findDb();
@@ -2580,45 +2580,78 @@ window.normDate=normDate;
       console.log('[TRANSAUTO] Не нашёл объект базы: db, database, dbRef, firebase.database()');
       return;
     }
-    var paths=['entries','records','zapisi','transauto'];
     var yd=yesterday();
     var done=false;
 
-    function tryPath(pi){
-      if(done) return;
-      database.ref(paths[pi]).once('value').then(function(snap){
-        if(done) return;
-        var rowsMap={}, carriersMap={};
-        snap.forEach(function(ch){
-          var e=ch.val()||{};
-          if(normDate(e.date)!==yd) return;
-          var m=e.material||e.materialName||'', cu=e.customer||e.client||'', car=e.carrier||e.carrierName||'';
-          if(!cu && !m) return;
-          var key=cu+'||'+m;
-          if(!rowsMap[key]) rowsMap[key]={customer:cu||'—',material:m||'—',carriers:[]};
-          if(car){
-            carriersMap[car]=(carriersMap[car]||0)+1;
-            if(rowsMap[key].carriers.indexOf(car)<0) rowsMap[key].carriers.push(car);
-          }
-        });
-        var rows=Object.values(rowsMap);
-        if(rows.length || pi===paths.length-1){
-          done=true;
-          render({rows:rows, carriers:Object.keys(carriersMap), trips:carriersMap});
-        } else {
-          tryPath(pi+1);
-        }
-      }).catch(function(err){
-        /* Показываем сам текст ошибки прямо в панели */
-        console.error('[TRANSAUTO] Ошибка чтения:', err);
-        if(!done){
-          done=true;
-          var msg=(err && err.message) ? err.message : String(err);
-          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
-          if(status) status.textContent='ERROR';
+    function collectEntries(entriesObj){
+      /* entriesObj — объект вида {id: запись} или null */
+      var rowsMap={}, carriersMap={};
+      Object.keys(entriesObj||{}).forEach(function(id){
+        var e=entriesObj[id];
+        if(!e || typeof e!=='object') return;
+        if(normDate(e.date)!==yd) return;
+        var m=e.material||e.materialName||'',
+            cu=e.customer||e.client||'',
+            car=e.carrier||e.carrierName||'';
+        if(!cu && !m) return;
+        var key=cu+'||'+m;
+        if(!rowsMap[key]) rowsMap[key]={customer:cu||'—',material:m||'—',carriers:[]};
+        if(car){
+          carriersMap[car]=(carriersMap[car]||0)+1;
+          if(rowsMap[key].carriers.indexOf(car)<0) rowsMap[key].carriers.push(car);
         }
       });
+      return {rowsMap:rowsMap, carriersMap:carriersMap};
     }
+
+    function finish(res){
+      if(done) return;
+      done=true;
+      render({rows:Object.values(res.rowsMap),
+              carriers:Object.keys(res.carriersMap),
+              trips:res.carriersMap});
+    }
+
+    /* Основной путь: перебираем все комнаты в /rooms и читаем их entries */
+    database.ref('rooms').once('value').then(function(snap){
+      var acc={rowsMap:{}, carriersMap:{}};
+      var foundAnyEntries=false;
+      snap.forEach(function(roomCh){
+        var entries=roomCh.child('entries').val();
+        if(entries){
+          foundAnyEntries=true;
+          var r=collectEntries(entries);
+          /* склеиваем результаты всех комнат */
+          Object.keys(r.rowsMap).forEach(function(k){
+            if(!acc.rowsMap[k]) acc.rowsMap[k]=r.rowsMap[k];
+            else r.rowsMap[k].carriers.forEach(function(c){
+              if(acc.rowsMap[k].carriers.indexOf(c)<0) acc.rowsMap[k].carriers.push(c);
+            });
+          });
+          Object.keys(r.carriersMap).forEach(function(c){
+            acc.carriersMap[c]=(acc.carriersMap[c]||0)+r.carriersMap[c];
+          });
+        }
+      });
+      if(foundAnyEntries){ finish(acc); return; }
+
+      /* Запасной путь: топ-уровневая ветка entries (если вдруг есть) */
+      return database.ref('entries').once('value').then(function(snap){
+        var r=collectEntries(snap.val());
+        finish(r);
+      });
+    }).catch(function(err){
+      console.error('[TRANSAUTO] Ошибка чтения:', err);
+      if(!done){
+        done=true;
+        var msg=(err && err.message) ? err.message : String(err);
+        var flow2=document.getElementById('taFlow');
+        if(flow2) flow2.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
+        var st2=document.getElementById('taStatus');
+        if(st2) st2.textContent='ERROR';
+      }
+    });
+  }
     tryPath(0);
   }
 
