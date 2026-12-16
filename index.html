@@ -1,102 +1,166 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Учёт перевозок</title>
-
-<!-- Firebase (совместимая версия) -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Учёт продаж" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Учёт продаж</title>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
 <style>
-/* ================= ЧАСТЬ 1. СТИЛИ ================= */
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#e2e8f0;color:#0f172a}
-.hidden{display:none!important}
-button{font-family:inherit}
+    :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--accent:#3b82f6;--accent-hover:#2563eb;--success:#22c55e;--danger:#ef4444;--radius:12px;--safe-bottom:env(safe-area-inset-bottom,0px)}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;padding-bottom:calc(70px + var(--safe-bottom));line-height:1.4}
+    header{position:sticky;top:0;z-index:50;background:rgba(15,23,42,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+    header h1{font-size:1.1rem;font-weight:700}
+    .header-right{display:flex;align-items:center;gap:8px}
+    .badge{background:var(--accent);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:999px;font-weight:600}
+    .role-badge{background:var(--border);color:var(--text);font-size:.7rem;padding:3px 8px;border-radius:999px;font-weight:600}
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+    .sync-dot.online{background:var(--success);box-shadow:0 0 6px var(--success)}
+    .sync-dot.offline{background:var(--danger)}
+    #fuelCardsStrip,#vehiclesStrip{background:var(--card);border-bottom:1px solid var(--border);padding:8px 16px;font-size:.78rem;color:var(--text);max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    #fuelCardsStrip.hidden,#vehiclesStrip.hidden{display:none}
+    .vehline{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+    .vehline:last-child{border-bottom:none}
+    .vehline .veh-name{font-weight:600;white-space:nowrap}
+    .vehline .veh-nums{color:var(--text);text-align:right;word-break:break-word}
+    nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:rgba(30,41,59,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 calc(8px + var(--safe-bottom))}
+    nav button{background:none;border:none;color:var(--muted);font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;cursor:pointer}
+    nav button.active{color:var(--accent)}
+    nav button:disabled{opacity:.35;pointer-events:none}
+    nav button svg{width:22px;height:22px}
+    .screen{display:none;padding:16px;max-width:640px;margin:0 auto}
+    .screen.active{display:block}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+    .card h2{font-size:.9rem;margin-bottom:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+    label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+    input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:11px 12px;font-size:1rem;margin-bottom:12px;outline:none;-webkit-appearance:none;appearance:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px 18px;font-size:.95rem;font-weight:600;cursor:pointer;width:100%}
+    .btn:active{background:var(--accent-hover)}
+    .btn-secondary{background:var(--border)}
+    .btn-danger{background:var(--danger)}
+    .btn-success{background:var(--success)}
+    .btn-sm{padding:8px 12px;font-size:.8rem;width:auto}
+    .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+    .calc-item{background:var(--bg);border-radius:8px;padding:10px;text-align:center}
+    .calc-item .label{font-size:.7rem;color:var(--muted)}
+    .calc-item .value{font-size:1.05rem;font-weight:700;margin-top:2px}
+    .calc-item .value.positive{color:var(--success)}
+    .calc-item .value.negative{color:var(--danger)}
+    .entry-list{display:flex;flex-direction:column;gap:10px}
+    .entry-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+    .entry-card .top{display:flex;justify-content:space-between;align-items:flex-start}
+    .entry-card .date{font-size:.75rem;color:var(--muted)}
+    .entry-card .customer{font-weight:600;font-size:.95rem}
+    .entry-card .meta{font-size:.8rem;color:var(--muted)}
+    .entry-card .money{font-weight:700;font-size:.9rem}
+    .entry-card .actions{display:flex;gap:8px;margin-top:8px}
+    .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+    .summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+    .summary-card .s-label{font-size:.7rem;color:var(--muted);text-transform:uppercase}
+    .summary-card .s-value{font-size:1.15rem;font-weight:700;margin-top:4px}
+    .summary-card.full{grid-column:1/-1}
+    .empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:.95rem}
+    .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--success);color:#fff;padding:10px 20px;border-radius:999px;font-size:.85rem;font-weight:600;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none}
+    .toast.show{opacity:1}
+    .list-edit{display:flex;gap:8px;margin-bottom:8px}
+    .list-edit input{margin-bottom:0}
+    .chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .chip{background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:.8rem;display:flex;align-items:center;gap:6px}
+    .chip button{background:none;border:none;color:var(--danger);font-size:1rem;line-height:1;cursor:pointer;padding:0}
+    .section-title{font-size:1rem;font-weight:700;margin:18px 0 10px}
+    #loginScreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;transition:background .6s ease}
+    #loginScreen.hidden{display:none}
+    .login-box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 22px}
+    .login-box h1{font-size:1.3rem;text-align:center;margin-bottom:6px}
+    .login-box .sub{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:22px}
+    .role-cards{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+    .role-card{border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;display:flex;align-items:center;gap:12px}
+    .role-card .icon{font-size:1.5rem}
+    .role-card .name{font-weight:700;font-size:.95rem}
+    .role-card .desc{font-size:.75rem;color:var(--muted);margin-top:2px}
 
-/* Экран входа */
-#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0f172a,#1e293b)}
-.login-card{background:#fff;padding:32px 28px;border-radius:16px;width:92%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.login-card h1{font-size:1.3rem;text-align:center;margin-bottom:6px}
-.login-card .sub{color:#64748b;text-align:center;font-size:.9rem;margin-bottom:22px}
-.role-btn{display:block;width:100%;padding:14px;margin-bottom:10px;border:none;border-radius:10px;background:#f1f5f9;font-size:1rem;font-weight:600;cursor:pointer;transition:.15s}
-.role-btn:hover{background:#e2e8f0}
-.role-btn.active{background:#334155;color:#fff}
-#userNameInput{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;font-size:1rem}
-#loginBtn{width:100%;padding:13px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+    /* Анимация карточек ролей — яркая версия */
+    .role-card{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;will-change:transform}
+    .role-card:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+    .role-card:active{transform:translateY(-1px) scale(.98);transition-duration:.08s}
 
-/* Шапка */
-#appHeader{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);position:sticky;top:0;z-index:50}
-#appTitle{font-weight:700;flex:1}
-.hbtn{padding:8px 14px;border:none;border-radius:8px;background:#334155;color:#fff;font-size:.9rem;cursor:pointer}
-.hbtn.alt{background:#94a3b8}
+    /* Владелец — яркий электрик-синий */
+    .role-card[data-role="owner"]{border-left:4px solid #38bdf8}
+    .role-card[data-role="owner"]:hover{border-color:#38bdf8;background:linear-gradient(90deg,rgba(56,189,248,.28),rgba(59,130,246,.12));box-shadow:0 10px 28px rgba(56,189,248,.35),0 0 22px rgba(56,189,248,.35) inset}
 
-/* Экраны и панели */
-.page{padding:16px;max-width:960px;margin:0 auto}
-.panel{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.06);margin-bottom:16px}
-.panel h2{font-size:1.1rem;margin-bottom:12px}
-label{display:block;font-size:.85rem;color:#475569;margin:10px 0 4px}
-input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:1rem;background:#fff}
-.btn{padding:12px 20px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;font-weight:600;cursor:pointer;margin-top:14px}
-.btn.gray{background:#94a3b8}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:640px){.row2{grid-template-columns:1fr}}
+    /* Перевозчик — сочный лайм */
+    .role-card[data-role="carrier"]{border-left:4px solid #4ade80}
+    .role-card[data-role="carrier"]:hover{border-color:#4ade80;background:linear-gradient(90deg,rgba(74,222,128,.28),rgba(34,197,94,.12));box-shadow:0 10px 28px rgba(74,222,128,.3),0 0 22px rgba(74,222,128,.3) inset}
 
-/* Записи в списке */
-.entry-card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 3px 10px rgba(0,0,0,.07);margin-bottom:10px}
-.entry-card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.entry-card .date{color:#64748b;font-size:.85rem}
-.entry-line{margin-top:4px;font-size:.95rem}
-.entry-line b{color:#334155}
-.card-actions{display:flex;gap:8px;margin-top:10px}
-.sm-btn{padding:7px 14px;border:none;border-radius:8px;font-size:.85rem;cursor:pointer;background:#e2e8f0;color:#0f172a}
-.sm-btn.del{background:#fee2e2;color:#b91c1c}
+    /* Контроль — неоновая маджента */
+    .role-card[data-role="control"]{border-left:4px solid #e879f9}
+    .role-card[data-role="control"]:hover{border-color:#e879f9;background:linear-gradient(90deg,rgba(232,121,249,.28),rgba(217,70,239,.12));box-shadow:0 10px 28px rgba(232,121,249,.3),0 0 22px rgba(232,121,249,.3) inset}
 
-/* Фильтры */
-.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-@media(max-width:768px){.filters{grid-template-columns:1fr 1fr}}
+    .role-card .icon{display:inline-block;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+    .role-card:hover .icon{transform:scale(1.45) rotate(-10deg)}
+    .role-card .name,.role-card .desc{transition:color .18s ease}
+    .role-card:hover .name{color:#fff;text-shadow:0 0 12px rgba(255,255,255,.35)}
+    .role-card:hover .desc{color:#e2e8f0}
 
-/* Таблица налогов */
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
-th{background:#f1f5f9;font-weight:700}
-tr.total td{font-weight:700;background:#f8fafc}
+    /* Выбранная карточка — яркая пульсация своего цвета */
+    .role-card.selected{transform:scale(1.04)}
+    .role-card[data-role="owner"].selected{border-color:#38bdf8;background:rgba(56,189,248,.22);box-shadow:0 0 0 3px #38bdf8,0 0 34px rgba(56,189,248,.65);animation:pulseBlue 2s ease-in-out infinite}
+    .role-card[data-role="carrier"].selected{border-color:#4ade80;background:rgba(74,222,128,.22);box-shadow:0 0 0 3px #4ade80,0 0 34px rgba(74,222,128,.6);animation:pulseGreen 2s ease-in-out infinite}
+    .role-card[data-role="control"].selected{border-color:#e879f9;background:rgba(232,121,249,.22);box-shadow:0 0 0 3px #e879f9,0 0 34px rgba(232,121,249,.6);animation:pulsePink 2s ease-in-out infinite}
+    @keyframes pulseBlue{0%,100%{box-shadow:0 0 0 3px rgba(56,189,248,.6),0 0 34px rgba(56,189,248,.65)}50%{box-shadow:0 0 0 9px rgba(56,189,248,.15),0 0 34px rgba(56,189,248,.35)}}
+    @keyframes pulseGreen{0%,100%{box-shadow:0 0 0 3px rgba(74,222,128,.6),0 0 34px rgba(74,222,128,.6)}50%{box-shadow:0 0 0 9px rgba(74,222,128,.15),0 0 34px rgba(74,222,128,.3)}}
+    @keyframes pulsePink{0%,100%{box-shadow:0 0 0 3px rgba(232,121,249,.6),0 0 34px rgba(232,121,249,.6)}50%{box-shadow:0 0 0 9px rgba(232,121,249,.15),0 0 34px rgba(232,121,249,.3)}}
+    .role-card.selected .icon{transform:scale(1.4)}
+    .role-card.selected .name{color:#fff;text-shadow:0 0 14px rgba(255,255,255,.45)}
 
-/* Модальные окна */
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:300}
-.modal-box{background:#fff;border-radius:14px;padding:20px;width:92%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
-.modal-box h3{margin-bottom:12px}
-.modal-row{display:flex;gap:8px;margin-top:12px}
+    /* Окраска всего экрана входа под выбранную роль */
+    #loginScreen.role-bg-owner{background:radial-gradient(circle at 50% 25%,rgba(56,189,248,.28),var(--bg) 72%)}
+    #loginScreen.role-bg-carrier{background:radial-gradient(circle at 50% 25%,rgba(74,222,128,.24),var(--bg) 72%)}
+    #loginScreen.role-bg-control{background:radial-gradient(circle at 50% 25%,rgba(232,121,249,.24),var(--bg) 72%)}
 
-/* Стартовый экран Контроля */
-#controlStartPage{min-height:calc(100vh - 60px);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 0}
-.flow-container{display:flex;align-items:center;justify-content:space-between;gap:10px;width:94%;max-width:900px;min-height:360px}
-.shapes-col{display:flex;flex-direction:column;gap:24px;align-items:center;z-index:3}
-.flow-middle{position:relative;flex:1;align-self:stretch;min-width:120px}
-.neon-circle,.neon-square{display:flex;align-items:center;justify-content:center;padding:12px;text-align:center}
-.neon-circle{min-width:110px;min-height:110px;border-radius:50%;background:radial-gradient(circle,#fff0e6 0%,#f59e0b 100%);box-shadow:0 0 18px #f59e0b,0 0 40px #d97706;animation:pulse-y 2.5s infinite ease-in-out}
-.neon-square{min-width:105px;min-height:105px;background:linear-gradient(135deg,#8b5cf6,#6366f1);box-shadow:0 0 18px #8b5cf6,0 0 40px #6366f1;animation:pulse-p 2.5s infinite ease-in-out}
-.shape-label{color:#0f172a;font-weight:700;font-size:.85rem;line-height:1.25;text-shadow:0 0 8px rgba(255,255,255,.8);word-break:break-word}
-@keyframes pulse-y{0%,100%{box-shadow:0 0 18px #f59e0b,0 0 36px #d97706;transform:scale(1)}50%{box-shadow:0 0 30px #f59e0b,0 0 55px #b45309;transform:scale(1.03)}}
-@keyframes pulse-p{0%,100%{box-shadow:0 0 18px #8b5cf6,0 0 36px #6366f1;transform:scale(1)}50%{box-shadow:0 0 30px #8b5cf6,0 0 55px #4f46e5;transform:scale(1.03)}}
-/* пунктирная дорога */
-.flow-middle::before{content:'';position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);background:repeating-linear-gradient(90deg,rgba(148,163,184,.8) 0,rgba(148,163,184,.8) 12px,transparent 12px,transparent 26px)}
-.carriers-legend{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:14px;flex-wrap:wrap;justify-content:center;z-index:5}
-.carrier-item{display:flex;align-items:center;gap:6px;font-size:.8rem;white-space:nowrap}
-.carrier-color-box{width:12px;height:12px;border-radius:4px;flex:none}
-.moving-boxes{position:absolute;left:0;right:0;top:60px;bottom:20px;pointer-events:none}
-.box-carrier{position:absolute;width:34px;height:16px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35);animation:moveCarrier 9s linear infinite;will-change:transform}
-@keyframes moveCarrier{0%{left:-8%;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:100%;opacity:0}}
-.no-data-note{color:#94a3b8;font-size:.95rem;text-align:center}
-.control-nav-bar{margin-top:32px;display:flex;gap:20px}
-.nav-btn{padding:14px 32px;border:none;border-radius:10px;background:#334155;color:#f8fafc;font-size:1.05rem;font-weight:600;cursor:pointer;min-width:160px;transition:.15s}
-.nav-btn:hover{background:#475569}
-@media(max-width:768px){.control-nav-bar{flex-direction:column;align-items:stretch;width:88%}.nav-btn{text-align:center}}
+    /* Кнопка «Войти» — градиент и свечение */
+    #loginBtn{background:linear-gradient(135deg,#3b82f6,#38bdf8);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+    #loginBtn:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 8px 24px rgba(56,189,248,.5)}
+    #loginBtn:active{transform:translateY(0);box-shadow:none}
 
-/* Самосвал-анимация на кнопках */
+    .report-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px;border:1px solid var(--border)}
+    .report-table th,.report-table td{border:1px solid var(--border);padding:7px 6px;vertical-align:top}
+    .report-table th{background:var(--bg);color:var(--muted);font-weight:600;text-align:left}
+    .report-table .lvl-carrier{font-weight:700;background:rgba(59,130,246,.12)}
+    .report-table .lvl-period{font-weight:600;background:rgba(59,130,246,.06);padding-left:12px}
+    .report-table .lvl-customer{padding-left:20px;color:var(--muted)}
+    .report-table .lvl-material{padding-left:28px;font-size:.75rem}
+    .report-table .lvl-total{font-weight:700;background:rgba(34,197,94,.1)}
+    .report-table .num{text-align:right;white-space:nowrap}
+    .report-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .hidden{display:none!important}
+    .owner-only-field.hidden-role{display:none!important}
+    .hint{font-size:.75rem;color:var(--muted);margin-top:-8px;margin-bottom:12px}
+    .status-line{font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:12px}
+    .v-one{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+    .v-del{background:none;border:none;color:var(--danger);font-size:1.05rem;line-height:1;cursor:pointer;padding:0 2px}
+
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.72);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
+    .modal-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;max-width:360px;width:100%}
+    .modal-box h3{font-size:1.05rem;margin-bottom:4px}
+    .modal-box .sub{color:var(--muted);font-size:.8rem;margin-bottom:14px}
+    .v-list{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .vline{padding:9px 2px;border-bottom:1px solid var(--border);font-size:.85rem}
+    .vline:last-child{border-bottom:none}
+    .vline .v-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
+    .vline .v-name{font-weight:600;min-width:0;word-break:break-word}
+    .vline .v-time{color:var(--muted);font-size:.72rem;white-space:nowrap;flex-shrink:0}
+    .vline .v-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .vline .v-one{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-weight:700;white-space:nowrap}
+/* Анимация самосвала на кнопках — жёлтый, над кнопкой */
 #truckAnim{position:fixed;z-index:400;pointer-events:none;overflow:hidden;border-radius:10px}
 .truck-wrap{position:absolute;bottom:2px;left:-95px}
 .t-drive{animation:truckDrive 1.5s linear forwards}
@@ -126,467 +190,1860 @@ tr.total td{font-weight:700;background:#f8fafc}
 .w1{left:9px}.w2{left:56px}
 .t-drive .t-wheel,.t-dump .t-wheel{animation:wheelSpin .45s linear infinite}
 @keyframes wheelSpin{to{transform:rotate(360deg)}}
-</style>
+
+    @page taxes-page { size: A4 landscape; margin: 10mm 8mm; }
+    #screen-taxes { page: taxes-page; }
+
+    @media print {
+      html, body { background:#fff !important; color:#000 !important; }
+      header, nav, #toast, #loginScreen, #fuelCardsStrip, #vehiclesStrip,
+      #vehicleModal, #ownerVehiclesModal, #cardsModal { display:none !important; }
+      .screen { display:none !important; }
+      .modal-backdrop { display:none !important; }
+
+      body.print-report #screen-report { display:block !important; padding:0; max-width:none; margin:0; }
+      body.print-report #screen-report .card:first-child { display:none !important; }
+      body.print-report #screen-report .card,
+      body.print-report #screen-report .summary-card {
+        background:#fff !important; border:1px solid #ccc !important;
+        color:#000 !important; box-shadow:none !important; padding:6px 8px; margin-bottom:6px;
+        break-inside:auto; page-break-inside:auto;
+      }
+      body.print-report .s-label, body.print-report .s-value,
+      body.print-report td, body.print-report th, body.print-report .section-title { color:#000 !important; }
+      body.print-report .summary-grid { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:8px; }
+      body.print-report #screen-report .summary-card { padding:2px 10px; text-align:left; }
+      body.print-report #screen-report .summary-card .s-label { font-size:8pt; text-transform:none; }
+      body.print-report #screen-report .summary-card .s-value { font-size:10pt; font-weight:700; margin-top:0; }
+      body.print-report #screen-report .report-scroll { overflow:visible !important; }
+      body.print-report #screen-report .report-table { border:1px solid #000 !important; border-collapse:collapse; width:100%; font-size:8.5pt; }
+      body.print-report #screen-report .report-table th,
+      body.print-report #screen-report .report-table td { border:1px solid #000 !important; color:#000 !important; padding:2px 4px; }
+      body.print-report #screen-report .report-table th { background:#eee !important; font-size:8pt; }
+      body.print-report #screen-report .report-table thead { display:table-header-group; }
+      body.print-report #screen-report .report-table tr { break-inside:avoid; page-break-inside:avoid; }
+      body.print-report #screen-report .lvl-total { background:#ddd !important; font-weight:bold; }
+      body.print-report .print-empty { display:none !important; }
+      body.print-report #exportReportBtn, body.print-report #printReportBtn,
+      body.print-report #applyFilters, body.print-report #resetFilters { display:none !important; }
+
+      body.print-taxes #screen-taxes { display:block !important; padding:0; max-width:none; margin:0; }
+      body.print-taxes #screen-taxes .card:first-child { display:none !important; }
+      body.print-taxes #screen-taxes .card {
+        background:#fff !important; border:1px solid #ccc !important;
+        color:#000 !important; box-shadow:none !important; padding:6px 8px; margin-bottom:6px;
+      }
+      body.print-taxes #screen-taxes td, body.print-taxes #screen-taxes th { color:#000 !important; }
+      body.print-taxes #screen-taxes .report-scroll { overflow:visible !important; }
+      body.print-taxes #screen-taxes .report-table { border:1px solid #000 !important; border-collapse:collapse; width:100%; font-size:8pt; }
+      body.print-taxes #screen-taxes .report-table th,
+      body.print-taxes #screen-taxes .report-table td { border:1px solid #000 !important; color:#000 !important; padding:2px 4px; }
+      body.print-taxes #screen-taxes .report-table th { background:#eee !important; font-size:7.5pt; }
+      body.print-taxes #screen-taxes .report-table thead { display:table-header-group; }
+      body.print-taxes #screen-taxes .report-table tr { break-inside:avoid; page-break-inside:avoid; }
+      body.print-taxes #screen-taxes .lvl-total { background:#ddd !important; font-weight:bold; }
+      body.print-taxes #exportTaxesBtn, body.print-taxes #printTaxesBtn,
+      body.print-taxes #applyTaxes, body.print-taxes #resetTaxes,
+      body.print-taxes #bulkTaxBox { display:none !important; }
+    }
+  </style>
+
+
 </head>
 <body>
-
-<!-- ===== ЭКРАН ВХОДА ===== -->
-<div id="loginScreen" class="screen">
-  <div class="login-card">
+<div id="loginScreen">
+  <div class="login-box">
     <h1>Учёт перевозок</h1>
-    <div class="sub">Выберите роль и войдите</div>
-    <button class="role-btn" onclick="selectRole(this,'owner')">Владелец</button>
-    <button class="role-btn" onclick="selectRole(this,'carrier')">Перевозчик</button>
-    <button class="role-btn" onclick="selectRole(this,'control')">Контроль</button>
-    <input id="userNameInput" placeholder="Ваше имя">
-    <button id="loginBtn">Войти</button>
+    <p class="sub">Выберите роль</p>
+    <div class="role-cards">
+      <div class="role-card selected" data-role="owner">
+        <div class="icon">👑</div>
+        <div class="info"><div class="name">Владелец</div><div class="desc">Полный доступ ко всем данным и настройкам</div></div>
+      </div>
+      <div class="role-card" data-role="carrier">
+        <div class="icon">🚛</div>
+        <div class="info"><div class="name">Перевозчик</div><div class="desc">Добавление и просмотр только своих перевозок</div></div>
+      </div>
+      <div class="role-card" data-role="control">
+        <div class="icon">🔍</div>
+        <div class="info"><div class="name">Контроль</div><div class="desc">Просмотр данных без возможности изменения</div></div>
+      </div>
+    </div>
+    <div id="carrierSelectBox" style="display:none;margin-bottom:14px">
+      <label>Ваш перевозчик</label>
+      <select id="loginCarrier"></select>
+    </div>
+    <label>Пароль</label>
+    <input type="password" id="loginPass" placeholder="Если задан владельцем" />
+    <button class="btn" id="loginBtn">Войти</button>
+    <p style="text-align:center;margin-top:14px;font-size:.75rem;color:var(--muted)">Пароль задаёт владелец в разделе «Списки»</p>
+    <button class="btn btn-secondary" id="emergencyResetBtn" style="margin-top:14px;background:var(--danger);font-size:.8rem">Забыли пароль? Сбросить все пароли</button>
   </div>
 </div>
 
-<!-- ===== ПРИЛОЖЕНИЕ ===== -->
-<div id="appScreen" class="hidden">
-  <div id="appHeader">
-    <div id="appTitle">Учёт перевозок</div>
-    <button id="vehiclesBtn" class="hbtn hidden">Авто</button>
-    <button id="homeBtn" class="hbtn alt hidden" onclick="showControlStart()">В начало</button>
-    <button id="logoutBtn" class="hbtn alt">Выйти</button>
+<header id="appHeader" class="hidden">
+  <h1>Учёт продаж</h1>
+  <div class="header-right">
+    <span class="sync-dot" id="syncDot" title="Синхронизация"></span>
+    <span class="role-badge" id="currentRoleBadge">—</span>
+    <span class="badge" id="entryCount">0</span>
+    <button id="vehiclesBtn" class="btn btn-sm btn-secondary hidden" style="padding:4px 10px;font-size:.7rem" title="Реестр авто на линии">🚚 Авто</button>
+    <button class="btn btn-sm btn-secondary" id="logoutBtn" style="padding:4px 10px;font-size:.7rem">Выход</button>
   </div>
+</header>
+<div id="toast" class="toast"></div>
+<div id="fuelCardsStrip" class="hidden"></div>
+<div id="vehiclesStrip" class="hidden"></div>
 
-  <!-- Стартовый экран Контроля: схема потоков за вчерашний день -->
-  <div id="controlStartPage" class="hidden">
-    <div id="flowContainer" class="flow-container">
-      <div id="materialsCol" class="shapes-col"></div>
-      <div class="flow-middle">
-        <div id="carriersLegend" class="carriers-legend"></div>
-        <div id="movingBoxes" class="moving-boxes"></div>
+<div id="screen-input" class="screen">
+  <div class="card">
+    <h2>Новая запись</h2>
+    <form id="entryForm">
+      <label>Дата</label><input type="date" id="fDate" required />
+      <label>Заказчик</label><select id="fCustomer" required></select>
+      <label>Материал</label><select id="fMaterial" required></select>
+      <label>Перевозчик</label><select id="fCarrier" required></select>
+      <div class="row">
+        <div><label>Вес / час</label><input type="number" id="fWeight" step="0.01" min="0" placeholder="0" /></div>
+        <div class="owner-only-field"><label>Период</label><input type="text" id="fPeriod" placeholder="М3, А1..." /></div>
       </div>
-      <div id="customersCol" class="shapes-col"></div>
-    </div>
-    <div class="control-nav-bar">
-      <button id="controlViewBtn" class="nav-btn">Просмотр</button>
-      <button id="controlTaxesBtn" class="nav-btn">Налоги</button>
-    </div>
-  </div>
-
-  <!-- Форма записи -->
-  <div id="formScreen" class="page hidden">
-    <div class="panel">
-      <h2 id="formTitle">Новая запись</h2>
-      <form id="entryForm">
-        <label>Дата</label><input type="date" id="fDate" required>
-        <label>Заказчик</label><input id="fCustomer" required placeholder="Например, ООО СтройГрад">
-        <label>Материал</label><input id="fMaterial" required placeholder="Например, Щебень М400">
-        <label>Перевозчик</label><input id="fCarrier" required>
-        <label>Номер машины</label><select id="fVehicle"></select>
-        <label>Объём, м³ (т)</label><input type="number" id="fVolume" step="0.1" required>
-        <label>Цена за единицу, ₽</label><input type="number" id="fPrice" step="0.01" required>
-        <label>Налоговая ставка</label>
-        <select id="fVat">
-          <option value="22">С НДС 22%</option>
-          <option value="0">Без НДС</option>
-          <option value="custom">Своя ставка…</option>
-        </select>
-        <input type="number" id="fVatCustom" class="hidden" step="0.1" placeholder="Ставка, %" style="margin-top:6px">
-        <div class="row2" style="margin-top:10px">
-          <div><label>Сумма с НДС</label><div id="sumVat" class="entry-line">—</div></div>
-          <div><label>Сумма без НДС</label><div id="sumNoVat" class="entry-line">—</div></div>
+      <div class="row owner-only-field">
+        <div><label>Цена материала</label><input type="number" id="fMatPrice" step="0.01" min="0" placeholder="0" /></div>
+        <div><label>Цена</label><input type="number" id="fOurPrice" step="0.01" min="0" placeholder="0" /></div>
+      </div>
+      <div class="row owner-only-field">
+        <div><label>Налоговая ставка</label>
+          <select id="fTaxMode">
+            <option value="">Не указана</option>
+            <option value="vat22">С НДС 22%</option>
+            <option value="none">Без НДС</option>
+            <option value="custom">Своя ставка</option>
+          </select>
         </div>
-        <button type="submit" id="submitBtn" class="btn">Сохранить</button>
-        <button type="button" class="btn gray" onclick="showScreen('listScreen')">Отмена</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Список -->
-  <div id="listScreen" class="page hidden">
-    <div class="panel">
-      <h2>Записи <span id="listRoleNote"></span></h2>
-      <div class="filters">
-        <div><label>Заказчик</label><select id="fltCustomer"><option value="">Все</option></select></div>
-        <div><label>Перевозчик</label><select id="fltCarrier"><option value="">Все</option></select></div>
-        <div><label>С даты</label><input type="date" id="fltFrom"></div>
-        <div><label>По дату</label><input type="date" id="fltTo"></div>
+        <div id="fTaxRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="fTaxRate" step="0.01" min="0" max="100" placeholder="0" /></div>
       </div>
-      <button class="btn" id="addEntryBtn" onclick="showAddForm()">Добавить запись</button>
-    </div>
-    <div id="entryList"></div>
-    <div style="text-align:center;margin:12px 0">
-      <button class="sm-btn" onclick="exportCsv()">Экспорт в CSV</button>
-    </div>
-  </div>
-
-  <!-- Налоги -->
-  <div id="taxesScreen" class="page hidden">
-    <div class="panel">
-      <h2>Налоги</h2>
-      <div class="filters">
-        <div><label>С даты</label><input type="date" id="txFrom"></div>
-        <div><label>По дату</label><input type="date" id="txTo"></div>
-        <div><label>Заказчик</label><select id="txCustomer"><option value="">Все</option></select></div>
-        <div><label>Материал</label><select id="txMaterial"><option value="">Все</option></select></div>
+      <div class="row">
+        <div class="owner-only-field"><label>Цена перевозчика</label><input type="number" id="fCarrPrice" step="0.01" min="0" placeholder="0" /></div>
+        <div><label>Заправка ДТ, л</label><input type="number" id="fFuelL" step="0.1" min="0" placeholder="0" /></div>
       </div>
-      <div><label>Перевозчик</label><select id="txCarrier"><option value="">Все</option></select></div>
-      <button class="btn gray" onclick="renderTaxes()">Обновить</button>
+      <div class="row">
+        <div><label>Цена ДТ</label><input type="number" id="fFuelPrice" step="0.01" min="0" value="76" /></div>
+        <div><label>ТТН / Счёт / УПД</label><input type="text" id="fDoc" placeholder="№ документа" /></div>
+      </div>
+      <div class="calc-grid owner-only-field" id="calcPanel">
+        <div class="calc-item"><div class="label">Итог материалы</div><div class="value" id="cMatTotal">0</div></div>
+        <div class="calc-item"><div class="label">Оплата перевозчику</div><div class="value" id="cCarrPay">0</div></div>
+        <div class="calc-item"><div class="label">Оплата нам</div><div class="value" id="cOurPay">0</div></div>
+        <div class="calc-item"><div class="label">Наш доход</div><div class="value positive" id="cIncome">0</div></div>
+        <div class="calc-item"><div class="label">За вычетом налогов</div><div class="value positive" id="cNetTax">0</div></div>
+        <div class="calc-item"><div class="label">Итог ДТ</div><div class="value" id="cFuelTotal">0</div></div>
+        <div class="calc-item"><div class="label">Итог за вычетом ДТ</div><div class="value" id="cNet">0</div></div>
+      </div>
+      <button type="submit" class="btn" id="submitBtn">Добавить запись</button>
+      <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="margin-top:8px;display:none">Отмена</button>
+    </form>
+  </div>
+</div>
+
+<div id="screen-list" class="screen">
+  <div class="card" id="listFilterCard">
+    <h2>Фильтры списка</h2>
+    <div class="row">
+      <div><label>Дата с</label><input type="date" id="lDateFrom" /></div>
+      <div><label>Дата по</label><input type="date" id="lDateTo" /></div>
     </div>
-    <div class="panel table-wrap">
-      <table id="taxesTable">
-        <thead><tr><th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th><th>Сумма с НДС</th><th>НДС</th><th>Без НДС</th><th>Остаток</th></tr></thead>
-        <tbody></tbody>
-        <tfoot></tfoot>
+    <label>Заказчик</label><select id="lCustomer"><option value="">Все</option></select>
+    <label>Перевозчик</label><select id="lCarrier"><option value="">Все</option></select>
+    <button type="button" class="btn" id="applyListFilters" style="margin-top:4px">Применить</button>
+    <button type="button" class="btn btn-secondary" id="resetListFilters" style="margin-top:8px">Сбросить</button>
+  </div>
+  <div class="entry-list" id="entryList"></div>
+</div>
+
+<div id="screen-control" class="screen">
+  <div class="card">
+    <h2>Просмотр</h2>
+    <label>День</label><input type="date" id="cDate" />
+    <button type="button" class="btn" id="applyControl" style="margin-top:4px">Показать</button>
+    <button type="button" class="btn btn-secondary" id="resetControl" style="margin-top:8px">К вчерашнему дню</button>
+    <p class="hint" id="controlHint">Без выбора показываются данные за вчера</p>
+  </div>
+  <div class="entry-list" id="controlList"></div>
+</div>
+
+<div id="screen-report" class="screen">
+  <div class="card">
+    <h2>Фильтры</h2>
+    <div class="row">
+      <div><label>Дата с</label><input type="date" id="rDateFrom" /></div>
+      <div><label>Дата по</label><input type="date" id="rDateTo" /></div>
+    </div>
+    <label>Заказчик</label><select id="rCustomer"><option value="">Все</option></select>
+    <label>Материал</label><select id="rMaterial"><option value="">Все</option></select>
+    <label>Перевозчик</label><select id="rCarrier"><option value="">Все</option></select>
+    <label>Период</label><select id="rPeriod"><option value="">Все</option></select>
+    <button type="button" class="btn" id="applyFilters" style="margin-top:4px">Применить</button>
+    <button type="button" class="btn btn-secondary" id="resetFilters" style="margin-top:8px">Сбросить</button>
+  </div>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="s-label">Вес / час</div><div class="s-value" id="sWeight">0</div></div>
+    <div class="summary-card"><div class="s-label">Оплата нам</div><div class="s-value" id="sOurPay">0</div></div>
+    <div class="summary-card"><div class="s-label">Оплата перев.</div><div class="s-value" id="sCarrPay">0</div></div>
+    <div class="summary-card"><div class="s-label">Наш доход</div><div class="s-value" id="sIncome">0</div></div>
+    <div class="summary-card full"><div class="s-label">Итог за вычетом ДТ</div><div class="s-value" id="sNet">0</div></div>
+    <div class="summary-card full" id="taxCardRep" style="display:none"><div class="s-label">Налог (по ставкам записей)</div><div class="s-value" id="sTaxRep">0 ₽</div></div>
+    <div class="summary-card full"><div class="s-label">Записей</div><div class="s-value" id="sCount">0</div></div>
+  </div>
+  <div class="section-title">Настраиваемый отчёт</div>
+  <div class="card" style="padding:10px">
+    <div class="report-scroll">
+      <table class="report-table">
+        <thead><tr>
+          <th>Перевозчик / Период / Заказчик / Материал</th>
+          <th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Оплата перев.</th>
+          <th class="num">НДС к уплате</th><th class="num">Доход</th><th class="num">Доход (с НДС)</th>
+        </tr></thead>
+        <tbody id="hierBody"></tbody>
       </table>
     </div>
-    <div style="text-align:center;margin:12px 0">
-      <button class="sm-btn" onclick="exportTaxesCsv()">Экспорт в CSV</button>
-      <button class="sm-btn" onclick="window.print()">Печать</button>
+  </div>
+  <button type="button" class="btn btn-success" id="exportReportBtn" style="margin-top:12px">Экспорт отчёта (CSV)</button>
+  <button type="button" class="btn btn-secondary" id="printReportBtn" style="margin-top:8px">🖨 Печать отчёта</button>
+</div>
+
+<div id="screen-taxes" class="screen">
+  <div class="card">
+    <h2>Налоги — фильтры</h2>
+    <div class="row">
+      <div><label>Дата с</label><input type="date" id="tDateFrom" /></div>
+      <div><label>Дата по</label><input type="date" id="tDateTo" /></div>
     </div>
+    <label>Заказчик</label><select id="tCustomer"><option value="">Все</option></select>
+    <label>Материал</label><select id="tMaterial"><option value="">Все</option></select>
+    <label>Перевозчик</label><select id="tCarrier"><option value="">Все</option></select>
+    <button type="button" class="btn" id="applyTaxes" style="margin-top:4px">Показать</button>
+    <button type="button" class="btn btn-secondary" id="resetTaxes" style="margin-top:8px">Сбросить</button>
+    <p class="hint">С НДС 22%: налог = доход × 22/122. Своя ставка: доход × ставка/(100+ставка). Без НДС: налог = 22% от оплаты перевозчика + НДС с базы (оплата нам − оплата перевозчика × 1,22).</p>
+    <div id="bulkTaxBox">
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+      <label>Заменить ставку во всех записях фильтра</label>
+      <div class="row">
+        <div>
+          <select id="tBulkMode">
+            <option value="">Режим налога…</option>
+            <option value="vat22">С НДС 22%</option>
+            <option value="none">Без НДС</option>
+            <option value="custom">Своя ставка</option>
+          </select>
+        </div>
+        <div id="tBulkRateBox" style="display:none"><label>Ставка, %</label><input type="number" id="tBulkRate" step="0.01" min="0" max="100" placeholder="0" style="margin-bottom:0" /></div>
+      </div>
+      <button type="button" class="btn btn-danger" id="applyBulkTax" style="margin-top:8px">Заменить ставку</button>
+      <p class="hint">Кнопка меняет режим налога у всех записей, которые сейчас показаны в таблице. Только владелец.</p>
+    </div>
+  </div>
+  <div class="card" style="padding:10px">
+    <div class="report-scroll">
+      <table class="report-table">
+        <thead><tr>
+          <th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>
+          <th class="num">Вес</th><th class="num">Цена</th>
+          <th class="num">Доход (с НДС)</th>
+          <th class="num">Налог к уплате</th><th class="num">Остаток</th>
+        </tr></thead>
+        <tbody id="taxBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <button type="button" class="btn btn-success" id="exportTaxesBtn" style="margin-top:4px">Экспорт налогов (CSV)</button>
+  <button type="button" class="btn btn-secondary" id="printTaxesBtn" style="margin-top:8px">🖨 Печать налогов</button>
+</div>
+
+<div id="screen-lists" class="screen">
+  <div class="card">
+    <h2>Синхронизация</h2>
+    <div class="status-line"><span class="sync-dot" id="syncDot2"></span><span id="syncStatusText">Подключение...</span></div>
+    <p class="hint">Данные синхронизируются автоматически между всеми устройствами. Firebase уже настроен в приложении.</p>
+    <label>Код комнаты</label>
+    <input type="text" id="roomCode" value="ta-perm" placeholder="ta-perm" />
+    <p class="hint">Меняйте только если нужно разделить данные на разные группы</p>
+    <button class="btn btn-secondary" id="reconnectFbBtn" style="margin-bottom:8px">Переподключить</button>
+  </div>
+
+  <div class="card" id="ownerSettingsCard">
+    <h2>Пароли и доступ (только владелец)</h2>
+    <label>Новый пароль владельца</label>
+    <input type="password" id="newOwnerPass" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password" />
+    <label>Пароль для перевозчиков (общий)</label>
+    <input type="password" id="newCarrierPass" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password" />
+    <label>Пароль для контроля</label>
+    <input type="password" id="newControlPass" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password" />
+    <button class="btn btn-success" id="savePasswordsBtn" style="margin-bottom:8px">Сохранить пароли</button>
+    <p class="hint">Пароли хранятся в Firebase и действуют на всех устройствах. Пустой пароль = вход без пароля.</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+    <label>Сбросить привязку перевозчика на этом устройстве</label>
+    <p class="hint">Перевозчик после выбора закрепляется за устройством. Сброс требует пароль владельца.</p>
+    <input type="password" id="ownerPassForUnbind" placeholder="Пароль владельца" />
+    <button class="btn btn-secondary" id="unbindCarrierBtn">Сбросить привязку перевозчика</button>
+  </div>
+
+  <div class="card">
+    <h2>Заказчики</h2>
+    <div class="list-edit"><input type="text" id="newCustomer" placeholder="Новый" /><button class="btn btn-sm" onclick="addToList('customers')">+</button></div>
+    <div class="chip-list" id="listCustomers"></div>
+  </div>
+  <div class="card">
+    <h2>Материалы</h2>
+    <div class="list-edit"><input type="text" id="newMaterial" placeholder="Новый" /><button class="btn btn-sm" onclick="addToList('materials')">+</button></div>
+    <div class="chip-list" id="listMaterials"></div>
+  </div>
+  <div class="card">
+    <h2>Перевозчики</h2>
+    <div class="list-edit"><input type="text" id="newCarrier" placeholder="Новый" /><button class="btn btn-sm" onclick="addToList('carriers')">+</button></div>
+    <div class="chip-list" id="listCarriers"></div>
+  </div>
+  <div class="card">
+    <h2>Локально</h2>
+    <button class="btn btn-secondary" onclick="exportCSV()" style="margin-bottom:8px">Экспорт CSV</button>
+    <button class="btn btn-secondary" onclick="importCSV()" style="margin-bottom:8px">Импорт CSV</button>
+    <input type="file" id="importFile" accept=".csv" class="hidden" />
+    <button class="btn btn-danger" id="clearDataBtn" onclick="clearAllData()">Очистить всё</button>
   </div>
 </div>
 
-<!-- ===== МОДАЛКИ АВТО ===== -->
-<div id="vehicleModal" class="modal hidden">
-  <div class="modal-box">
-    <h3>Мои машины</h3>
-    <input id="vehicleInput" placeholder="Например, А123БВ 77">
-    <div id="vehicleList"></div>
-    <div class="modal-row">
-      <button id="vehicleSaveBtn" class="btn">Добавить</button>
-      <button id="vehCloseBtn" class="btn gray">Закрыть</button>
-    </div>
-  </div>
-</div>
-
-<div id="ownerVehiclesModal" class="modal hidden">
-  <div class="modal-box">
-    <h3>Авто на линии</h3>
-    <input id="ownerVehInput" placeholder="Например, А123БВ 77">
-    <div id="ownerVehList"></div>
-    <div class="modal-row">
-      <button id="ownerVehAddBtn" class="btn">Добавить</button>
-      <button id="vehiclesCloseBtn" class="btn gray">Закрыть</button>
-    </div>
-  </div>
-</div>
-
-<div id="truckAnim" class="hidden"></div>
+<nav id="appNav" class="hidden">
+  <button data-screen="control" id="navControl" style="display:none">🔍 Просмотр</button>
+  <button data-screen="input" id="navInput"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>Ввод</button>
+  <button data-screen="list" id="navList"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Список</button>
+  <button data-screen="taxes" id="navTaxes" style="display:none"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 5L5 19M6.5 6.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0M14.5 17.5a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0"/></svg>Налоги</button>
+  <button data-screen="report" id="navReport"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6m6 0h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10"/></svg>Отчёт</button>
+  <button data-screen="lists" id="navLists"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>Списки</button>
+</nav>
 
 <script>
-/* ================= ЧАСТЬ 3. ОСНОВНАЯ ЛОГИКА ================= */
+const ROLES={owner:{name:'Владелец',canInput:true,canList:true,canReport:true,canLists:true,canClear:true,canExport:true,canTaxes:true,onlyOwn:false},carrier:{name:'Перевозчик',canInput:true,canList:true,canReport:true,canLists:false,canClear:false,canExport:false,canTaxes:false,onlyOwn:true},control:{name:'Контроль',canInput:false,canList:false,canReport:false,canLists:false,canClear:false,canExport:false,canTaxes:true,onlyOwn:false}};
+let PASSWORDS={owner:'owner',carrier:'carrier',control:'control'};
+const PW_KEY='sales_app_passwords_v3';
+try{ const sp=JSON.parse(localStorage.getItem(PW_KEY)||'null'); if(sp) PASSWORDS={...PASSWORDS,...sp}; }catch(_){}
 
-/* >>> Подставьте свой конфиг Firebase (консоль Firebase -> настройки проекта) */
-const firebaseConfig={
-  apiKey:"ВАШ_API_KEY",
-  authDomain:"ВАШ_ПРОЕКТ.firebaseapp.com",
-  databaseURL:"https://ВАШ_ПРОЕКТ-default-rtdb.firebaseio.com",
-  projectId:"ВАШ_ПРОЕКТ"
+let currentRole=null,selectedRole='owner',currentCarrier=null,editId=null,lastFilteredData=[],listFilter='all';
+const STORAGE_KEY='sales_app_v3',LISTS_KEY='sales_app_lists_v3',ROLE_KEY='sales_app_role_v3',FB_CFG_KEY='sales_app_fb_cfg',ROOM_KEY='sales_app_room';
+
+const DEFAULT_FB = {
+  apiKey: "AIzaSyCMCmWn3o0GwwhrprquiBzIlmNDzLRh9ak",
+  authDomain: "ta-perm.firebaseapp.com",
+  databaseURL: "https://ta-perm-default-rtdb.firebaseio.com",
+  projectId: "ta-perm",
+  storageBucket: "ta-perm.firebasestorage.app",
+  messagingSenderId: "568987390570",
+  appId: "1:568987390570:web:dc78e3519520243d1bf013"
 };
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
+const DEFAULT_ROOM = "ta-perm";
 
-let currentRole=null,currentUser='';
-let entries=[];let editingId=null;
-let vehicles=[];
+let entries=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+let lists=JSON.parse(localStorage.getItem(LISTS_KEY)||'null')||{customers:['ПСО','Заправка','АСР Инвест','ИП Афанасов','ТехДорГрупп','СМУ88','ПТС-Транс','СтроНег','НЭКК','ГарантТрансГрупп','ТСП','ИП Маракулин','Феникс Групп','Меркурий','Урал-ПАК','Урал Ресурс','Конкрит','Форсаж','МТК21'],materials:['Песок горный 2й сорт ЗНК','Песок горный 3й сорт ЗНК','Дизельное топливо','Щебень 40-70','Щебень 20-40','ПГС 15-30% ПортПермь','ПГС 15-30% ЗНК','Экскаватор','Песок речной ПортЛевшино','Грунт','Песчаный грунт','Бутовый Камень','Щебень ПЗСП 0-20','ПГС до 56% ПортЛевшино','ПГС до 15% ЗНК','ПГС до 30% Порт Лёвшино','Нефтешлам','Почасовка'],carriers:['ТРАНСАВТО','ССС','СтройДом','ПТС-Транс','СТК-Восход','ИП Аменова','Инерт Груз','Польза-Бетон','РСБ','ИП Белоусов','ИП Загуменная','Форсаж','СпецТехника','ИП Носкова','Ресурс','Мустанг 59','Мир спецтехники 159','Авто Плюс','АААвто']};
 
-/* --- Вход --- */
-function selectRole(btn,r){
-  currentRole=r;
-  document.querySelectorAll('.role-btn').forEach(function(b){b.classList.remove('active')});
-  btn.classList.add('active');
-}
-document.getElementById('loginBtn').addEventListener('click',login);
-document.getElementById('userNameInput').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
+let fbApp=null,fbDb=null,fbRef=null,fbConnected=false,applyingRemote=false;
 
-function login(){
-  currentUser=document.getElementById('userNameInput').value.trim()||'Пользователь';
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('appScreen').classList.remove('hidden');
-  document.getElementById('appTitle').textContent='Учёт перевозок — '+(currentRole==='owner'?'Владелец':currentRole==='carrier'?'Перевозчик':'Контроль');
-  document.getElementById('listRoleNote').textContent=currentRole==='owner'?'(все записи)':currentRole==='carrier'?'(мои записи)':'(только просмотр)';
-  document.getElementById('vehiclesBtn').classList.toggle('hidden',currentRole==='control');
-  document.getElementById('addEntryBtn').classList.toggle('hidden',currentRole==='control');
-  document.getElementById('homeBtn').classList.toggle('hidden',currentRole!=='control');
-  if(currentRole==='control'){showControlStart();}else{showScreen('listScreen');}
-  loadEntries();
-  if(currentRole!=='control')loadVehicles();
+function setSyncStatus(online,text){
+  ['syncDot','syncDot2'].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.toggle('online',online);el.classList.toggle('offline',!online);}});
+  const t=document.getElementById('syncStatusText');if(t)t.textContent=text||(online?'Онлайн (Firebase)':'Локально');
 }
+function connectFirebase(silent){
+  const room = (document.getElementById('roomCode')?.value || localStorage.getItem(ROOM_KEY) || DEFAULT_ROOM || '').trim();
+  if (!room) { if (!silent) showToast('Укажите код комнаты'); return; }
 
-document.getElementById('logoutBtn').addEventListener('click',function(){
-  closeVehModal();closeOwnerModal();
-  document.getElementById('vehiclesBtn').classList.add('hidden');
-  document.getElementById('homeBtn').classList.add('hidden');
-  document.getElementById('appScreen').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-});
+  let apiKey = (document.getElementById('fbApiKey')?.value || '').trim()
+    || localStorage.getItem('sales_app_apikey') || DEFAULT_FB.apiKey || '';
+  let projectId = (document.getElementById('fbProjectId')?.value || '').trim()
+    || localStorage.getItem('sales_app_projectid') || DEFAULT_FB.projectId || '';
+  let databaseURL = (document.getElementById('fbDbUrl')?.value || '').trim()
+    || localStorage.getItem('sales_app_dburl') || DEFAULT_FB.databaseURL || '';
 
-/* --- Переключение экранов --- */
-function showScreen(id){
-  ['formScreen','listScreen','taxesScreen'].forEach(function(s){document.getElementById(s).classList.add('hidden')});
-  document.getElementById('controlStartPage').classList.add('hidden');
-  document.getElementById(id).classList.remove('hidden');
-  if(id==='listScreen')renderList();
-  if(id==='taxesScreen')renderTaxes();
-}
+  apiKey = (apiKey || '').trim();
+  projectId = (projectId || '').trim();
+  databaseURL = (databaseURL || '').replace(/\/$/, '').trim();
 
-/* --- Загрузка записей: слушаем базу, это сердце приложения --- */
-function loadEntries(){
-  db.ref('entries').on('value',function(snap){
-    entries=[];
-    snap.forEach(function(ch){entries.push(Object.assign({id:ch.key},ch.val()))});
-    entries.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
-    if(!document.getElementById('listScreen').classList.contains('hidden'))renderList();
-    if(!document.getElementById('taxesScreen').classList.contains('hidden'))renderTaxes();
-  });
-}
+  if (!databaseURL && projectId) {
+    databaseURL = 'https://' + projectId + '-default-rtdb.firebaseio.com';
+  }
 
-/* --- Форма --- */
-function showAddForm(){
-  editingId=null;
-  document.getElementById('formTitle').textContent='Новая запись';
-  document.getElementById('entryForm').reset();
-  document.getElementById('fVatCustom').classList.add('hidden');
-  updateSums();
-  showScreen('formScreen');
-}
-function editEntry(id){
-  const e=entries.find(function(x){return x.id===id});
-  if(!e)return;
-  editingId=id;
-  document.getElementById('formTitle').textContent='Изменить запись';
-  document.getElementById('fDate').value=e.date||'';
-  document.getElementById('fCustomer').value=e.customer||'';
-  document.getElementById('fMaterial').value=e.material||'';
-  document.getElementById('fCarrier').value=e.carrier||'';
-  document.getElementById('fVolume').value=e.volume||'';
-  document.getElementById('fPrice').value=e.price||'';
-  setVatSelect(e.vatRate);
-  updateSums();
-  showScreen('formScreen');
-}
-function setVatSelect(rate){
-  const sel=document.getElementById('fVat');
-  if(rate==22){sel.value='22'}
-  else if(!rate||rate==0){sel.value='0'}
-  else{sel.value='custom';document.getElementById('fVatCustom').classList.remove('hidden');document.getElementById('fVatCustom').value=rate}
-}
-document.getElementById('fVat').addEventListener('change',function(){
-  document.getElementById('fVatCustom').classList.toggle('hidden',this.value!=='custom');
-  updateSums();
-});
-['fVolume','fPrice','fVatCustom'].forEach(function(id){
-  document.getElementById(id).addEventListener('input',updateSums);
-});
-function getVatRate(){
-  const v=document.getElementById('fVat').value;
-  if(v==='22')return 22;
-  if(v==='0')return 0;
-  return parseFloat(document.getElementById('fVatCustom').value)||0;
-}
-function updateSums(){
-  const vol=parseFloat(document.getElementById('fVolume').value)||0;
-  const price=parseFloat(document.getElementById('fPrice').value)||0;
-  const sum=vol*price;
-  const rate=getVatRate();
-  const noVat=rate?(sum/(1+rate/100)):sum;
-  document.getElementById('sumVat').textContent=fmt(sum)+' ₽';
-  document.getElementById('sumNoVat').textContent=fmt(noVat)+' ₽';
-}
-function fmt(n){return (n||0).toLocaleString('ru-RU',{maximumFractionDigits:2})}
+  if (!apiKey || !projectId || !databaseURL) {
+    if (!silent) showToast('Не заполнен Firebase config');
+    return;
+  }
 
-document.getElementById('entryForm').addEventListener('submit',function(e){
-  e.preventDefault();
-  const rec={
-    date:document.getElementById('fDate').value,
-    customer:document.getElementById('fCustomer').value.trim(),
-    material:document.getElementById('fMaterial').value.trim(),
-    carrier:document.getElementById('fCarrier').value.trim(),
-    vehicle:document.getElementById('fVehicle').value||'',
-    volume:parseFloat(document.getElementById('fVolume').value)||0,
-    price:parseFloat(document.getElementById('fPrice').value)||0,
-    vatRate:getVatRate(),
-    user:currentUser,
-    ts:Date.now()
+  const config = {
+    apiKey: apiKey,
+    authDomain: DEFAULT_FB.authDomain || (projectId + '.firebaseapp.com'),
+    databaseURL: databaseURL,
+    projectId: projectId,
+    storageBucket: DEFAULT_FB.storageBucket,
+    messagingSenderId: DEFAULT_FB.messagingSenderId,
+    appId: DEFAULT_FB.appId
   };
-  rec.sumVat=+(rec.volume*rec.price).toFixed(2);
-  rec.sumNoVat=rec.vatRate?+(rec.sumVat/(1+rec.vatRate/100)).toFixed(2):rec.sumVat;
-  if(editingId){db.ref('entries/'+editingId).update(rec)}
-  else{db.ref('entries').push(rec)}
-  editingId=null;
-  /* короткая задержка, чтобы самосвал успел проехать */
-  setTimeout(function(){showScreen('listScreen')},650);
+
+  try {
+    if (fbRef) { try { fbRef.off(); } catch(_){} }
+    if (!fbApp) {
+      try { fbApp = firebase.initializeApp(config); }
+      catch (e) {
+        if (e.code === 'app/duplicate-app') fbApp = firebase.app();
+        else throw e;
+      }
+    }
+    fbDb = firebase.database();
+    fbRef = fbDb.ref('rooms/' + room);
+
+    fbRef.on('value', snap => {
+      const val = snap.val();
+      if (!val) {
+        if (!applyingRemote) pushToFirebase();
+        return;
+      }
+      applyingRemote = true;
+      if (val.entries) entries = mapToEntries(val.entries);
+      if (val.lists) lists = val.lists;
+      if (val.passwords) {
+        PASSWORDS = {...PASSWORDS, ...val.passwords};
+        localStorage.setItem(PW_KEY, JSON.stringify(PASSWORDS));
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      localStorage.setItem(LISTS_KEY, JSON.stringify(lists));
+      fillSelects();
+      renderList();
+      if (document.getElementById('screen-report')?.classList.contains('active')) applyReport();
+      if (document.getElementById('screen-control')?.classList.contains('active')) renderControl();
+      if (document.getElementById('screen-taxes')?.classList.contains('active')) renderTaxes();
+      updateCount();
+      applyingRemote = false;
+      setSyncStatus(true, 'Онлайн · ' + room);
+    }, err => {
+      console.error(err);
+      setSyncStatus(false, 'Ошибка Firebase');
+      if (!silent) showToast('Ошибка: ' + (err.message || String(err)));
+    });
+
+    fbDb.ref('.info/connected').on('value', s => {
+      const on = !!s.val();
+      setSyncStatus(on, on ? 'Онлайн · ' + room : 'Нет сети');
+    });
+
+    localStorage.setItem(ROOM_KEY, room);
+    localStorage.setItem('sales_app_apikey', apiKey);
+    localStorage.setItem('sales_app_projectid', projectId);
+    localStorage.setItem('sales_app_dburl', databaseURL);
+    localStorage.setItem(FB_CFG_KEY, JSON.stringify(config));
+
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    setVal('roomCode', room);
+    setVal('fbApiKey', apiKey);
+    setVal('fbProjectId', projectId);
+    setVal('fbDbUrl', databaseURL);
+
+    fbConnected = true;
+    if (!silent) showToast('Синхронизация включена');
+  } catch (e) {
+    console.error('Firebase init error', e);
+    setSyncStatus(false, 'Ошибка');
+    if (!silent) showToast('Ошибка Firebase: ' + (e.message || e.code || String(e)));
+  }
+}
+function disconnectFirebase(){if(fbRef)fbRef.off();fbConnected=false;setSyncStatus(false,'Отключено');showToast('Отключено');}
+
+function entriesToMap(arr){
+  const m={};
+  (arr||[]).forEach(e=>{ if(e&&e.id) m[e.id]=e; });
+  return m;
+}
+function mapToEntries(val){
+  if(!val) return [];
+  if(Array.isArray(val)) return val.filter(Boolean);
+  return Object.keys(val).map(k=>val[k]).filter(Boolean)
+    .sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+}
+
+let _pushTimer=null;
+function pushToFirebase(){
+  if(!fbConnected||!fbRef||applyingRemote)return;
+  clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(()=>{
+    if(!fbConnected||!fbRef||applyingRemote)return;
+    fbRef.update({
+      entries: entriesToMap(entries),
+      lists: lists,
+      passwords: PASSWORDS,
+      updatedAt: new Date().toISOString()
+    }).then(()=>setSyncStatus(true,'Онлайн · синхронизировано'))
+      .catch(err=>{console.error(err);setSyncStatus(false,'Ошибка записи');showToast('Ошибка синхронизации');});
+  },300);
+}
+
+function pushEntryToFirebase(entry){
+  if(!fbConnected||!fbRef||applyingRemote||!entry||!entry.id) return;
+  fbRef.child('entries/'+entry.id).set(entry)
+    .then(()=>setSyncStatus(true,'Онлайн · запись отправлена'))
+    .catch(err=>{console.error(err);setSyncStatus(false,'Ошибка записи');showToast('Не удалось отправить запись');});
+  fbRef.child('updatedAt').set(new Date().toISOString()).catch(()=>{});
+}
+function removeEntryFromFirebase(id){
+  if(!fbConnected||!fbRef||applyingRemote||!id) return;
+  fbRef.child('entries/'+id).remove()
+    .then(()=>setSyncStatus(true,'Онлайн · удалено'))
+    .catch(err=>{console.error(err);showToast('Не удалось удалить в облаке');});
+}
+
+function fmt(n){
+  if(n==null||n===''||isNaN(Number(n))) return '0,00';
+  const num=Number(n);
+  const neg=num<0;
+  const abs=Math.abs(num);
+  const fixed=abs.toFixed(2);
+  let [intPart,dec]=fixed.split('.');
+  intPart=intPart.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00A0');
+  return (neg?'-':'')+intPart+','+dec;
+}
+function num(v){
+  if(v==null||v==='') return 0;
+  if(typeof v==='number') return isNaN(v)?0:v;
+  let s=String(v).trim();
+  if(!s) return 0;
+  s=s.replace(/₽/g,'').replace(/руб\.?/gi,'').replace(/[\s\u00A0]/g,'');
+  const hasDot=s.includes('.'), hasComma=s.includes(',');
+  if(hasDot && hasComma){
+    if(s.lastIndexOf(',')>s.lastIndexOf('.')){
+      s=s.replace(/\./g,'').replace(',','.'); // 1.234,56
+    } else {
+      s=s.replace(/,/g,''); // 1,234.56
+    }
+  } else if(hasComma && !hasDot){
+    s=s.replace(',','.'); // 133,9 → 133.9
+  }
+  const n=parseFloat(s);
+  return isNaN(n)?0:n;
+}
+function today(){return new Date().toISOString().slice(0,10);}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function updateCount(){const c=document.getElementById('entryCount');if(c)c.textContent=getVisibleEntries().length;}
+function calc(e){
+  const w=num(e.weight);
+  const mp=num(e.matPrice);
+  const op=num(e.ourPrice);
+  const cp=num(e.carrPrice);
+  const fl=num(e.fuelL);
+  const fp=num(e.fuelPrice)||76;
+  const matTotal = w * mp;
+  const carrPay  = w * cp;
+  const ourPay   = w * op + w * mp;
+  const income   = w * op - carrPay;
+  const fuelTotal= fl * fp;
+  const net      = carrPay - fuelTotal;
+  return {matTotal, carrPay, ourPay, income, fuelTotal, net};
+}
+
+/* Налог записи по её ставке (единая формула для отчёта, списка, налогов и формы) */
+function taxOf(e){
+  const income=num(e.income);
+  if(e.taxMode==='vat22') return Math.round((income*22/122+Number.EPSILON)*100)/100;
+  if(e.taxMode==='custom'){
+    const r=num(e.taxRate);
+    return r>0 ? Math.round((income*r/(100+r)+Number.EPSILON)*100)/100 : 0;
+  }
+  // без НДС: 22% от оплаты перевозчика + НДС с базы (оплата нам − оплата перевозчика × 1,22)
+  const ourPay=num(e.ourPay);
+  const carrPay=num(e.carrPay);
+  const d0=ourPay-carrPay*1.22;
+  const tax=carrPay*0.22 + (d0>0 ? d0*0.22/1.22 : 0);
+  return Math.round((tax+Number.EPSILON)*100)/100;
+}
+
+function recalculateAll(){
+  let changed=false;
+  entries = entries.map(e=>{
+    const c=calc(e);
+    if(e.matTotal!==c.matTotal||e.carrPay!==c.carrPay||e.ourPay!==c.ourPay||e.income!==c.income||e.fuelTotal!==c.fuelTotal||e.net!==c.net){
+      changed=true;
+      return Object.assign({}, e, c);
+    }
+    return e;
+  });
+  if(changed) save(true);
+}
+function getVisibleEntries(){if(currentRole==='carrier'&&currentCarrier)return entries.filter(e=>e.carrier===currentCarrier);return entries;}
+function save(skipFb){localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));localStorage.setItem(LISTS_KEY,JSON.stringify(lists));updateCount();if(!skipFb)pushToFirebase();}
+
+function updateLiveCalc(){
+  const e={weight:document.getElementById('fWeight').value,matPrice:document.getElementById('fMatPrice').value,ourPrice:document.getElementById('fOurPrice').value,carrPrice:document.getElementById('fCarrPrice').value,fuelL:document.getElementById('fFuelL').value,fuelPrice:document.getElementById('fFuelPrice').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value};
+  const c=calc(e);
+  document.getElementById('cMatTotal').textContent=fmt(c.matTotal);
+  document.getElementById('cCarrPay').textContent=fmt(c.carrPay);
+  document.getElementById('cOurPay').textContent=fmt(c.ourPay);
+  const i=document.getElementById('cIncome');i.textContent=fmt(c.income);i.className='value '+(c.income>=0?'positive':'negative');
+  document.getElementById('cFuelTotal').textContent=fmt(c.fuelTotal);
+  const n=document.getElementById('cNet');n.textContent=fmt(c.net);n.className='value '+(c.net>=0?'':'negative');
+  const nt=document.getElementById('cNetTax');
+  if(nt){
+    e.ourPay=c.ourPay;
+    e.carrPay=c.carrPay;
+    e.income=c.income;
+    e.taxMode=(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):'';
+    e.taxRate=(e.taxMode==='custom')?num(document.getElementById('fTaxRate')?.value):0;
+    const netTax=num(c.income)-taxOf(e);
+    nt.textContent=fmt(netTax);
+    nt.className='value '+(netTax>=0?'positive':'negative');
+  }
+}
+['fWeight','fMatPrice','fOurPrice','fCarrPrice','fFuelL','fFuelPrice','fCustomer','fMaterial','fTaxMode','fTaxRate'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',updateLiveCalc);el.addEventListener('change',updateLiveCalc);}});
+
+const fTaxModeEl=document.getElementById('fTaxMode');
+if(fTaxModeEl) fTaxModeEl.addEventListener('change',()=>{
+  document.getElementById('fTaxRateBox').style.display=(fTaxModeEl.value==='custom')?'block':'none';
+  updateLiveCalc();
 });
 
-/* --- Список --- */
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function unique(a){return [...new Set(a.filter(Boolean))].sort()}
-function fillSelect(id,values){
-  const sel=document.getElementById(id);const cur=sel.value;
-  sel.innerHTML='<option value="">Все</option>';
-  values.forEach(function(v){sel.insertAdjacentHTML('beforeend','<option>'+esc(v)+'</option>')});
-  if([...sel.options].some(function(o){return o.value===cur}))sel.value=cur;
-}
-function visibleEntries(){
-  const fc=document.getElementById('fltCustomer').value;
-  const fcar=document.getElementById('fltCarrier').value;
-  const fd=document.getElementById('fltFrom').value;
-  const td=document.getElementById('fltTo').value;
-  return entries.filter(function(e){
-    if(currentRole==='carrier'&&e.carrier!==currentUser&&e.user!==currentUser)return false;
-    if(fc&&e.customer!==fc)return false;
-    if(fcar&&e.carrier!==fcar)return false;
-    if(fd&&e.date<fd)return false;
-    if(td&&e.date>td)return false;
-    return true;
+document.querySelectorAll('.role-card').forEach(card=>{card.addEventListener('click',()=>{
+  document.querySelectorAll('.role-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedRole=card.dataset.role;
+  const box=document.getElementById('carrierSelectBox');
+  if(selectedRole==='carrier'){
+    box.style.display='block';
+    const sel=document.getElementById('loginCarrier');
+    const bound=localStorage.getItem('sales_app_carrier_bound_v3');
+    sel.innerHTML='';
+    if(bound){
+      const o=document.createElement('option'); o.value=bound; o.textContent=bound+' (закреплено)'; sel.appendChild(o);
+      sel.disabled=true;
+    } else {
+      sel.disabled=false;
+      lists.carriers.slice().sort((a,b)=>a.localeCompare(b,'ru')).forEach(v=>{
+        const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
+      });
+    }
+  } else {
+    box.style.display='none';
+  }
+});});
+document.getElementById('loginBtn').addEventListener('click',()=>{
+  const pass=document.getElementById('loginPass').value.trim();
+  const expected=PASSWORDS[selectedRole]||'';
+  if(expected && pass!==expected){ showToast('Неверный пароль'); return; }
+
+  if(selectedRole==='carrier'){
+    const bound=localStorage.getItem('sales_app_carrier_bound_v3');
+    if(bound){
+      currentCarrier=bound;
+    } else {
+      currentCarrier=document.getElementById('loginCarrier').value;
+      if(!currentCarrier){ showToast('Выберите перевозчика'); return; }
+      localStorage.setItem('sales_app_carrier_bound_v3', currentCarrier);
+    }
+    localStorage.setItem('sales_app_carrier_v3', currentCarrier);
+  } else {
+    currentCarrier=null;
+    localStorage.removeItem('sales_app_carrier_v3');
+  }
+  currentRole=selectedRole;
+  localStorage.setItem(ROLE_KEY, currentRole);
+  enterApp();
+});
+document.getElementById('logoutBtn').addEventListener('click',()=>{
+  currentRole=null; currentCarrier=null;
+  localStorage.removeItem(ROLE_KEY);
+  localStorage.removeItem('sales_app_carrier_v3');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('appHeader').classList.add('hidden');
+  document.getElementById('appNav').classList.add('hidden');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const sel=document.getElementById('fCarrier'); if(sel) sel.disabled=false;
+});
+
+function enterApp(){
+  document.getElementById('loginScreen').classList.add('hidden');document.getElementById('appHeader').classList.remove('hidden');
+  document.getElementById('appNav').classList.remove('hidden');
+  const r=ROLES[currentRole];let badge=r.name;if(currentRole==='carrier'&&currentCarrier)badge+=': '+currentCarrier;
+  document.getElementById('currentRoleBadge').textContent=badge;
+  const isCtrl=(currentRole==='control');
+  const nc=document.getElementById('navControl');
+  if(nc) nc.style.display=isCtrl?'flex':'none';
+  ['navInput','navList','navReport','navLists'].forEach(function(id){
+    const el=document.getElementById(id);
+    if(el) el.style.display=isCtrl?'none':'flex';
   });
+  const nt=document.getElementById('navTaxes');
+  if(nt){ nt.style.display=r.canTaxes?'flex':'none'; nt.disabled=!r.canTaxes; }
+  const cb=document.getElementById('clearDataBtn');if(cb)cb.style.display=r.canClear?'block':'none';
+  const ownCard=document.getElementById('ownerSettingsCard');
+  if(ownCard) ownCard.style.display = (currentRole==='owner') ? 'block' : 'none';
+  if(currentRole==='control')switchScreen('control');
+  else if(r.canInput)switchScreen('input');else if(r.canReport)switchScreen('report');else switchScreen('list');
+  recalculateAll();
+  fillSelects();
+  if(currentRole==='carrier'&&currentCarrier){const s=document.getElementById('fCarrier');if(s){s.value=currentCarrier;s.disabled=true;}}else{const s=document.getElementById('fCarrier');if(s)s.disabled=false;}
+  document.querySelectorAll('.owner-only-field').forEach(el=>{
+    el.classList.toggle('hidden-role', currentRole==='carrier');
+  });
+  renderList();updateCount();
+  const sr=localStorage.getItem(ROOM_KEY)||DEFAULT_ROOM;
+  const ak=localStorage.getItem('sales_app_apikey')||DEFAULT_FB.apiKey;
+  const pi=localStorage.getItem('sales_app_projectid')||DEFAULT_FB.projectId;
+  const du=localStorage.getItem('sales_app_dburl')||DEFAULT_FB.databaseURL;
+  if(document.getElementById('roomCode')) document.getElementById('roomCode').value=sr;
+  if(document.getElementById('fbApiKey')) document.getElementById('fbApiKey').value=ak;
+  if(document.getElementById('fbProjectId')) document.getElementById('fbProjectId').value=pi;
+  if(document.getElementById('fbDbUrl')) document.getElementById('fbDbUrl').value=du;
+  setTimeout(()=>connectFirebase(true),300);
+
 }
+const savedRole=localStorage.getItem(ROLE_KEY);if(savedRole&&ROLES[savedRole]){currentRole=savedRole;selectedRole=savedRole;if(savedRole==='carrier')currentCarrier=localStorage.getItem('sales_app_carrier_v3');setTimeout(function(){ (window.enterApp||enterApp)(); },50);}
+
+function fillSelects(){
+  const fill=(id,arr,ph)=>{const s=document.getElementById(id);if(!s)return;const cur=s.value;s.innerHTML='';if(ph){const o=document.createElement('option');o.value='';o.textContent=ph;s.appendChild(o);}arr.slice().sort((a,b)=>a.localeCompare(b,'ru')).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});if(cur)s.value=cur;};
+  fill('fCustomer',lists.customers);fill('fMaterial',lists.materials);fill('fCarrier',lists.carriers);
+  fill('rCustomer',lists.customers,'Все');fill('rMaterial',lists.materials,'Все');fill('rCarrier',lists.carriers,'Все');
+  fill('rPeriod',[...new Set(entries.map(e=>e.period).filter(Boolean))].sort(),'Все');
+  fill('lCustomer',lists.customers,'Все');fill('lCarrier',lists.carriers,'Все');
+  fill('tCustomer',lists.customers,'Все');fill('tMaterial',lists.materials,'Все');fill('tCarrier',lists.carriers,'Все');
+}
+
+document.getElementById('entryForm').addEventListener('submit',e=>{
+  e.preventDefault();if(!ROLES[currentRole]?.canInput)return;
+  const taxMode=(currentRole==='owner')?(document.getElementById('fTaxMode')?.value||''):'';
+  const entry={id:editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:document.getElementById('fDate').value,customer:document.getElementById('fCustomer').value,material:document.getElementById('fMaterial').value,carrier:(currentRole==='carrier'&&currentCarrier)?currentCarrier:document.getElementById('fCarrier').value,weight:num(document.getElementById('fWeight').value),matPrice:num(document.getElementById('fMatPrice').value),ourPrice:num(document.getElementById('fOurPrice').value),carrPrice:num(document.getElementById('fCarrPrice').value),fuelL:num(document.getElementById('fFuelL').value),fuelPrice:num(document.getElementById('fFuelPrice').value)||76,period:document.getElementById('fPeriod').value.trim(),doc:document.getElementById('fDoc').value.trim(),taxMode:taxMode,taxRate:(taxMode==='custom')?num(document.getElementById('fTaxRate')?.value):0,createdBy:currentRole,created:new Date().toISOString()};
+  Object.assign(entry,calc(entry));
+  if(editId){const i=entries.findIndex(x=>x.id===editId);if(i>=0)entries[i]=entry;editId=null;document.getElementById('submitBtn').textContent='Добавить запись';document.getElementById('cancelEditBtn').style.display='none';showToast('Обновлено');}
+  else{entries.unshift(entry);showToast('Добавлено');}
+  save(true);
+  pushEntryToFirebase(entry);
+  if(fbConnected&&fbRef){ fbRef.child('lists').set(lists).catch(()=>{}); }
+  resetForm();renderList();fillSelects();
+});
+function resetForm(){document.getElementById('entryForm').reset();document.getElementById('fDate').value=today();document.getElementById('fFuelPrice').value=76;const tm=document.getElementById('fTaxMode');if(tm)tm.value='';const trb=document.getElementById('fTaxRateBox');if(trb)trb.style.display='none';const trv=document.getElementById('fTaxRate');if(trv)trv.value='';if(currentRole==='carrier'&&currentCarrier)document.getElementById('fCarrier').value=currentCarrier;updateLiveCalc();}
+document.getElementById('cancelEditBtn').addEventListener('click',()=>{editId=null;document.getElementById('submitBtn').textContent='Добавить запись';document.getElementById('cancelEditBtn').style.display='none';resetForm();});
+function editEntry(id){if(!ROLES[currentRole]?.canInput)return;const e=entries.find(x=>x.id===id);if(!e)return;editId=id;document.getElementById('fDate').value=e.date;document.getElementById('fCustomer').value=e.customer;document.getElementById('fMaterial').value=e.material;document.getElementById('fCarrier').value=e.carrier;document.getElementById('fWeight').value=e.weight||'';document.getElementById('fMatPrice').value=e.matPrice||'';document.getElementById('fOurPrice').value=e.ourPrice||'';document.getElementById('fCarrPrice').value=e.carrPrice||'';document.getElementById('fFuelL').value=e.fuelL||'';document.getElementById('fFuelPrice').value=e.fuelPrice||76;document.getElementById('fPeriod').value=e.period||'';document.getElementById('fDoc').value=e.doc||'';const tm2=document.getElementById('fTaxMode');if(tm2)tm2.value=e.taxMode||'';const trb2=document.getElementById('fTaxRateBox');if(trb2)trb2.style.display=(e.taxMode==='custom')?'block':'none';const tr2=document.getElementById('fTaxRate');if(tr2)tr2.value=(e.taxMode==='custom')?(e.taxRate||''):'';document.getElementById('submitBtn').textContent='Сохранить';document.getElementById('cancelEditBtn').style.display='block';updateLiveCalc();switchScreen('input');}
+function deleteEntry(id){if(!ROLES[currentRole]?.canInput)return;if(!confirm('Удалить?'))return;entries=entries.filter(x=>x.id!==id);save(true);removeEntryFromFirebase(id);renderList();showToast('Удалено');}
+
 function renderList(){
-  fillSelect('fltCustomer',unique(entries.map(function(e){return e.customer})));
-  fillSelect('fltCarrier',unique(entries.map(function(e){return e.carrier})));
-  const list=visibleEntries();
   const box=document.getElementById('entryList');
-  box.innerHTML=list.length?'':'<div class="no-data-note">Записей нет</div>';
-  list.forEach(function(e){
-    const d=document.createElement('div');
-    d.className='entry-card';
-    d.innerHTML='<div class="top"><b>'+esc(e.customer)+'</b><span class="date">'+esc(e.date)+'</span></div>'
-      +'<div class="entry-line"><b>Материал:</b> '+esc(e.material)+'</div>'
-      +'<div class="entry-line"><b>Перевозчик:</b> '+esc(e.carrier)+(e.vehicle?' · '+esc(e.vehicle):'')+'</div>'
-      +'<div class="entry-line"><b>Объём:</b> '+fmt(e.volume)+' · <b>Сумма:</b> '+fmt(e.sumVat)+' ₽'+(e.vatRate?' (НДС '+e.vatRate+'%)':' (без НДС)')+'</div>'
-      +'<div class="card-actions">'
-      +(currentRole!=='control'?'<button class="sm-btn" onclick="editEntry(\''+e.id+'\')">Изменить</button>':'')
-      +(currentRole==='owner'?'<button class="sm-btn del" onclick="deleteEntry(\''+e.id+'\')">Удалить</button>':'')
-      +'</div>';
-    box.appendChild(d);
-  });
+  if(!box) return;
+  const fCard=document.getElementById('listFilterCard');
+  if(fCard) fCard.style.display=(currentRole==='owner')?'block':'none';
+  let data=getVisibleEntries();
+  if(currentRole==='owner'){
+    const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+    const from=_g('lDateFrom'),to=_g('lDateTo'),cust=_g('lCustomer'),carr=_g('lCarrier');
+    if(from)data=data.filter(e=>e.date>=from);
+    if(to)data=data.filter(e=>e.date<=to);
+    if(cust)data=data.filter(e=>e.customer===cust);
+    if(carr)data=data.filter(e=>e.carrier===carr);
+  }
+  if(!data.length){box.innerHTML='<div class="empty">Нет записей</div>';return;}
+  const canEdit=ROLES[currentRole]?.canInput;
+  const isCarrier = currentRole==='carrier';
+  box.innerHTML=data.map(e=>{
+    const netIncome=num(e.income)-taxOf(e);
+    const moneyLine = isCarrier
+      ? ''
+      : `<div class="money">Доход: <span style="color:${netIncome>=0?'var(--success)':'var(--danger)'}">${fmt(netIncome)} ₽</span></div>`;
+    const taxLabel = e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
+    const periodLine = isCarrier
+      ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
+      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${e.period||'—'}${taxLabel}</div>`;
+    return `<div class="entry-card">
+      <div class="top"><div><div class="customer">${e.customer}</div><div class="meta">${e.material} · ${e.carrier}</div></div><div class="date">${e.date}</div></div>
+      ${periodLine}
+      ${isCarrier ? '' : moneyLine}
+      ${e.fuelL?`<div class="meta">ДТ: ${fmt(e.fuelL)} л${isCarrier?'':' = '+fmt(e.fuelTotal)+' ₽'}</div>`:''}
+      ${canEdit?`<div class="actions"><button class="btn btn-sm btn-secondary" onclick="editEntry('${e.id}')">Изменить</button><button class="btn btn-sm btn-danger" onclick="deleteEntry('${e.id}')">Удалить</button></div>`:''}
+    </div>`;
+  }).join('');
 }
-function deleteEntry(id){
-  if(!confirm('Удалить запись?'))return;
-  db.ref('entries/'+id).remove();
-}
-['fltCustomer','fltCarrier','fltFrom','fltTo'].forEach(function(id){
-  document.getElementById(id).addEventListener('change',renderList);
-});
+document.getElementById('applyListFilters').addEventListener('click',()=>renderList());
+document.getElementById('resetListFilters').addEventListener('click',()=>{['lDateFrom','lDateTo','lCustomer','lCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderList();});
 
-/* --- Налоги --- */
-function taxFiltered(){
-  const fd=document.getElementById('txFrom').value;
-  const td=document.getElementById('txTo').value;
-  const c=document.getElementById('txCustomer').value;
-  const m=document.getElementById('txMaterial').value;
-  const car=document.getElementById('txCarrier').value;
-  return entries.filter(function(e){
-    if(fd&&e.date<fd)return false;
-    if(td&&e.date>td)return false;
-    if(c&&e.customer!==c)return false;
-    if(m&&e.material!==m)return false;
-    if(car&&e.carrier!==car)return false;
+function getFilteredData(){const from=document.getElementById('rDateFrom').value,to=document.getElementById('rDateTo').value,cust=document.getElementById('rCustomer').value,mat=document.getElementById('rMaterial').value,carr=document.getElementById('rCarrier').value,per=document.getElementById('rPeriod').value;return getVisibleEntries().filter(e=>{if(from&&e.date<from)return false;if(to&&e.date>to)return false;if(cust&&e.customer!==cust)return false;if(mat&&e.material!==mat)return false;if(carr&&e.carrier!==carr)return false;if(per&&e.period!==per)return false;return true;});}
+function buildHierarchy(data){const tree={};data.forEach(e=>{const c=e.carrier||'—',p=e.period||'—',cu=e.customer||'—',m=e.material||'—';if(!tree[c])tree[c]={};if(!tree[c][p])tree[c][p]={};if(!tree[c][p][cu])tree[c][p][cu]={};if(!tree[c][p][cu][m])tree[c][p][cu][m]={weight:0,ourPay:0,carrPay:0,matTotal:0,income:0,incomeVat:0,vat:0};const n=tree[c][p][cu][m];n.weight+=num(e.weight);n.ourPay+=num(e.ourPay);n.carrPay+=num(e.carrPay);n.matTotal+=num(e.matTotal);n.income+=num(e.income)-taxOf(e);n.incomeVat+=num(e.income);n.vat+=taxOf(e);});return tree;}
+
+/* Отчёт: на экране та же таблица, что и на печати */
+function applyReport(){
+  const data=getFilteredData();lastFilteredData=data;
+  let tw=0,toP=0,tcP=0,ti=0,tn=0,tt=0;
+  data.forEach(e=>{tw+=num(e.weight);toP+=num(e.ourPay);tcP+=num(e.carrPay);tn+=num(e.net);const t2=taxOf(e);tt+=t2;ti+=num(e.income)-t2;});
+  document.getElementById('sWeight').textContent=fmt(tw);
+  document.getElementById('sOurPay').textContent=fmt(toP)+' ₽';
+  document.getElementById('sCarrPay').textContent=fmt(tcP)+' ₽';
+  document.getElementById('sIncome').textContent=fmt(ti)+' ₽';
+  document.getElementById('sNet').textContent=fmt(tn)+' ₽';
+  const showTax=currentRole==='owner'||currentRole==='control';
+  const tCr=document.getElementById('taxCardRep');
+  if(tCr){ tCr.style.display=showTax?'block':'none'; }
+  if(showTax){ document.getElementById('sTaxRep').textContent=fmt(tt)+' ₽'; }
+  document.getElementById('sCount').textContent=data.length;
+
+  const thead=document.querySelector('#screen-report .report-table thead tr');
+  if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th>'
+    +'<th class="num">Вес</th><th class="num">Оплата нам</th><th class="num">Стоимость материалов</th>'
+    +'<th class="num">Оплата перев.</th><th class="num">Доход (с НДС)</th>'
+    +'<th class="num">НДС к уплате</th><th class="num">Доход</th>';
+
+  const tree=buildHierarchy(data);
+  const tbody=document.getElementById('hierBody');
+  let html='';
+  const round2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.matTotal&&!o.income&&!o.incomeVat&&!o.vat;
+
+  let grand={weight:0,ourPay:0,carrPay:0,matTotal:0,income:0,incomeVat:0,vat:0};
+  Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{
+    Object.keys(tree[carrier]).sort().forEach(period=>{
+      Object.keys(tree[carrier][period]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(customer=>{
+        const mats=Object.keys(tree[carrier][period][customer]).filter(mk=>{
+          const n=tree[carrier][period][customer][mk];
+          return mk&&mk!=='—'&&!isZ(n);
+        }).sort((a,b)=>a.localeCompare(b,'ru'));
+        mats.forEach(material=>{
+          const n=tree[carrier][period][customer][material];
+          n.weight=round2(n.weight);n.ourPay=round2(n.ourPay);n.carrPay=round2(n.carrPay);
+          n.matTotal=round2(n.matTotal);
+          n.income=round2(n.income);n.incomeVat=round2(n.incomeVat);n.vat=round2(n.vat);
+          grand.weight+=n.weight;grand.ourPay+=n.ourPay;grand.carrPay+=n.carrPay;
+          grand.matTotal+=n.matTotal;
+          grand.income+=n.income;grand.incomeVat+=n.incomeVat;grand.vat+=n.vat;
+          const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
+          html+='<tr class="lvl-material"><td>'+esc(label)+'</td>'
+            +'<td class="num">'+fmt(n.weight)+'</td>'
+            +'<td class="num">'+fmt(n.ourPay)+'</td>'
+            +'<td class="num">'+fmt(n.matTotal)+'</td>'
+            +'<td class="num">'+fmt(n.carrPay)+'</td>'
+            +'<td class="num">'+fmt(n.incomeVat)+'</td>'
+            +'<td class="num">'+fmt(n.vat)+'</td>'
+            +'<td class="num">'+fmt(n.income)+'</td></tr>';
+        });
+      });
+    });
+  });
+
+  grand.weight=round2(grand.weight);grand.ourPay=round2(grand.ourPay);
+  grand.carrPay=round2(grand.carrPay);grand.matTotal=round2(grand.matTotal);
+  grand.income=round2(grand.income);grand.incomeVat=round2(grand.incomeVat);
+  grand.vat=round2(grand.vat);
+  if(!isZ(grand)){
+    html+='<tr class="lvl-total"><td>ОБЩИЙ ИТОГ</td>'
+      +'<td class="num">'+fmt(grand.weight)+'</td>'
+      +'<td class="num">'+fmt(grand.ourPay)+'</td>'
+      +'<td class="num">'+fmt(grand.matTotal)+'</td>'
+      +'<td class="num">'+fmt(grand.carrPay)+'</td>'
+      +'<td class="num">'+fmt(grand.incomeVat)+'</td>'
+      +'<td class="num">'+fmt(grand.vat)+'</td>'
+      +'<td class="num">'+fmt(grand.income)+'</td></tr>';
+  }
+  tbody.innerHTML=html||'<tr><td colspan="8" class="empty">Нет данных</td></tr>';
+}
+
+
+document.getElementById('applyFilters').addEventListener('click',applyReport);
+document.getElementById('resetFilters').addEventListener('click',()=>{['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');applyReport();});
+
+/* ---------- Налоги: таблица для владельца и контроля ---------- */
+function getTaxFilteredData(){
+  const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+  const from=_g('tDateFrom'),to=_g('tDateTo'),cust=_g('tCustomer'),mat=_g('tMaterial'),carr=_g('tCarrier');
+  return entries.filter(e=>{
+    if(from&&e.date<from)return false;
+    if(to&&e.date>to)return false;
+    if(cust&&e.customer!==cust)return false;
+    if(mat&&e.material!==mat)return false;
+    if(carr&&e.carrier!==carr)return false;
     return true;
   });
 }
 function renderTaxes(){
-  fillSelect('txCustomer',unique(entries.map(function(e){return e.customer})));
-  fillSelect('txMaterial',unique(entries.map(function(e){return e.material})));
-  fillSelect('txCarrier',unique(entries.map(function(e){return e.carrier})));
-  const list=taxFiltered();
-  const tbody=document.querySelector('#taxesTable tbody');
-  const tfoot=document.querySelector('#taxesTable tfoot');
-  tbody.innerHTML='';
-  let sV=0,sN=0;
-  list.forEach(function(e){
-    const vat=+((e.sumVat||0)-((e.sumNoVat||0))).toFixed(2);
-    sV+=e.sumVat||0;sN+=e.sumNoVat||0;
-    tbody.insertAdjacentHTML('beforeend','<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td><td>'+esc(e.carrier)+'</td><td>'+fmt(e.sumVat)+'</td><td>'+fmt(vat)+'</td><td>'+fmt(e.sumNoVat)+'</td><td>'+fmt(e.sumNoVat)+'</td></tr>');
+  const tbody=document.getElementById('taxBody');
+  if(!tbody) return;
+  const isOwner=(currentRole==='owner');
+  const bBox=document.getElementById('bulkTaxBox');
+  if(bBox) bBox.style.display=isOwner?'block':'none';
+  const thead=document.querySelector('#screen-taxes .report-table thead tr');
+  if(thead) thead.innerHTML='<th>Дата</th><th>Заказчик</th><th>Материал</th><th>Перевозчик</th>'
+    +'<th class="num">Вес</th><th class="num">Цена</th>'
+    +'<th class="num">Доход (с НДС)</th>'
+    +'<th class="num">Налог к уплате</th><th class="num">Остаток</th>';
+  const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  let html='';
+  let T={weight:0,sw:0,vat:0,ost:0};
+  data.forEach(e=>{
+    const income=num(e.income);
+    const vat=taxOf(e);
+    const label = e.taxMode==='vat22'?'НДС 22%':e.taxMode==='custom'?'своя '+fmt(num(e.taxRate))+'%':'без НДС · налог 22% от перев.';
+    const ost=r2(income-vat);
+    T.weight+=num(e.weight);T.sw+=income;T.vat+=vat;T.ost+=ost;
+    html+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.customer)+'</td><td>'+esc(e.material)+'</td>'
+      +'<td>'+esc(e.carrier)+'<div style="font-size:.7rem;color:var(--muted)">'+esc(label)+'</div></td>'
+      +'<td class="num">'+fmt(e.weight)+'</td><td class="num">'+fmt(e.ourPrice)+'</td>'
+      +'<td class="num">'+fmt(income)+'</td>'
+      +'<td class="num">'+fmt(vat)+'</td>'
+      +'<td class="num" style="color:'+(ost>=0?'var(--success)':'var(--danger)')+'">'+fmt(ost)+'</td></tr>';
   });
-  tfoot.innerHTML=list.length?'<tr class="total"><td colspan="4">Итого</td><td>'+fmt(sV)+'</td><td>'+fmt(sV-sN)+'</td><td>'+fmt(sN)+'</td><td>'+fmt(sN)+'</td></tr>':'';
+  html+='<tr class="lvl-total"><td colspan="4">ИТОГО ('+data.length+' зап.)</td>'
+    +'<td class="num">'+fmt(r2(T.weight))+'</td><td></td>'
+    +'<td class="num">'+fmt(r2(T.sw))+'</td>'
+    +'<td class="num">'+fmt(r2(T.vat))+'</td>'
+    +'<td class="num">'+fmt(r2(T.ost))+'</td></tr>';
+  tbody.innerHTML=html||'<tr><td colspan="9" class="empty">Нет данных</td></tr>';
 }
-['txFrom','txTo','txCustomer','txMaterial','txCarrier'].forEach(function(id){
-  document.getElementById(id).addEventListener('change',renderTaxes);
+function exportTaxesCSV(){
+  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
+  const data=getTaxFilteredData().slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена','Доход (с НДС)','Налог к уплате','Остаток'];
+  const rows=data.map(e=>{
+    const income=num(e.income);
+    const vat=taxOf(e);
+    return [e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.ourPrice),r2(income),vat,r2(income-vat)];
+  });
+  const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='nalogi_'+today()+'.csv'; a.click();
+  showToast('Выгружено записей: '+data.length);
+}
+document.getElementById('applyTaxes').addEventListener('click',renderTaxes);
+document.getElementById('resetTaxes').addEventListener('click',()=>{['tDateFrom','tDateTo','tCustomer','tMaterial','tCarrier'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderTaxes();});
+document.getElementById('exportTaxesBtn').addEventListener('click',exportTaxesCSV);
+document.getElementById('printTaxesBtn').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canTaxes){showToast('Нет прав');return;}
+  renderTaxes();
+  document.body.classList.add('print-taxes');
+  setTimeout(()=>window.print(),150);
+});
+const tBulkModeEl=document.getElementById('tBulkMode');
+if(tBulkModeEl) tBulkModeEl.addEventListener('change',()=>{
+  document.getElementById('tBulkRateBox').style.display=(tBulkModeEl.value==='custom')?'block':'none';
+});
+document.getElementById('applyBulkTax').addEventListener('click',()=>{
+  if(currentRole!=='owner'){ showToast('Только владелец'); return; }
+  const mode=tBulkModeEl?document.getElementById('tBulkMode').value:'';
+  if(!mode){ showToast('Выберите режим налога'); return; }
+  let rate=0;
+  if(mode==='custom'){
+    rate=num(document.getElementById('tBulkRate').value);
+    if(rate<=0||rate>100){ showToast('Введите ставку от 0 до 100'); return; }
+  }
+  const data=getTaxFilteredData();
+  if(!data.length){ showToast('Под фильтр не попало ни одной записи'); return; }
+  const modeName = mode==='vat22'?'С НДС 22%':mode==='none'?'Без НДС':('Своя '+fmt(rate)+'%');
+  if(!confirm('Изменить налоговый режим на «'+modeName+'» у '+data.length+' записей фильтра?')) return;
+  let changed=0;
+  data.forEach(e=>{
+    const cur=(e.taxMode||'')+'|'+((e.taxMode==='custom')?num(e.taxRate):0);
+    const next=mode+'|'+((mode==='custom')?rate:0);
+    if(cur===next) return;
+    e.taxMode=mode;
+    e.taxRate=(mode==='custom')?rate:0;
+    changed++;
+    pushEntryToFirebase(e);
+  });
+  if(changed){ save(); showToast('Обновлено записей: '+changed); }
+  else showToast('У всех записей уже такой режим');
+  renderTaxes();
+});
+window.addEventListener('afterprint',function(){
+  document.body.classList.remove('print-report','print-taxes');
+  if(currentRole&&currentRole!=='carrier') applyReport();
 });
 
-/* --- Экспорт CSV --- */
-function csvCell(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"'}
-function downloadCsv(name,rows){
-  const blob=new Blob(['\ufeff'+rows.map(function(r){return r.map(csvCell).join(';')}).join('\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
-}
-function exportCsv(){
-  const rows=[['Дата','Заказчик','Материал','Перевозчик','Машина','Объём','Цена','Ставка НДС','Сумма с НДС','Без НДС']];
-  visibleEntries().forEach(function(e){rows.push([e.date,e.customer,e.material,e.carrier,e.vehicle,e.volume,e.price,e.vatRate,e.sumVat,e.sumNoVat])});
-  downloadCsv('entries.csv',rows);
-}
-function exportTaxesCsv(){
-  const rows=[['Дата','Заказчик','Материал','Перевозчик','Сумма с НДС','НДС','Без НДС','Остаток']];
-  taxFiltered().forEach(function(e){rows.push([e.date,e.customer,e.material,e.carrier,e.sumVat,+((e.sumVat||0)-(e.sumNoVat||0)).toFixed(2),e.sumNoVat,e.sumNoVat])});
-  downloadCsv('taxes.csv',rows);
-}
-
-/* --- Авто --- */
-function loadVehicles(){
-  db.ref('vehicles').on('value',function(snap){
-    vehicles=[];
-    snap.forEach(function(ch){vehicles.push(Object.assign({id:ch.key},ch.val()))});
-    fillVehicleSelect();
-    renderVehicleList();renderOwnerVehList();
-  });
-}
-function fillVehicleSelect(){
-  const sel=document.getElementById('fVehicle');
-  sel.innerHTML='';
-  const my=currentRole==='owner'?vehicles:vehicles.filter(function(v){return v.carrier===currentUser});
-  (my.length?my:[{number:'— не выбрано —'}]).forEach(function(v){
-    sel.insertAdjacentHTML('beforeend','<option>'+esc(v.number)+'</option>');
-  });
-}
-function saveVehicle(){
-  const inp=document.getElementById('vehicleInput');
-  const n=inp.value.trim();if(!n)return;
-  db.ref('vehicles').push({number:n,carrier:currentUser,ts:Date.now()});
-  inp.value='';
-}
-function renderVehicleList(){
-  const box=document.getElementById('vehicleList');if(!box)return;
-  box.innerHTML='';
-  vehicles.filter(function(v){return v.carrier===currentUser}).forEach(function(v){
-    box.insertAdjacentHTML('beforeend','<div class="entry-line">🚚 '+esc(v.number)+' <button class="sm-btn del" onclick="delVehicle(\''+v.id+'\')">×</button></div>');
-  });
-}
-function delVehicle(id){db.ref('vehicles/'+id).remove()}
-function openVehModal(){document.getElementById('vehicleModal').classList.remove('hidden');renderVehicleList()}
-function closeVehModal(){document.getElementById('vehicleModal').classList.add('hidden')}
-function ownerAddVehicle(){
-  const inp=document.getElementById('ownerVehInput');
-  const n=inp.value.trim();if(!n)return;
-  db.ref('vehicles').push({number:n,carrier:'—',ts:Date.now()});
-  inp.value='';
-}
-function renderOwnerVehList(){
-  const box=document.getElementById('ownerVehList');if(!box)return;
-  box.innerHTML='';
-  vehicles.forEach(function(v){
-    box.insertAdjacentHTML('beforeend','<div class="entry-line">🚚 '+esc(v.number)+' ('+esc(v.carrier)+') <button class="sm-btn del" onclick="delVehicle(\''+v.id+'\')">×</button></div>');
-  });
-}
-function openOwnerModal(){document.getElementById('ownerVehiclesModal').classList.remove('hidden');renderOwnerVehList()}
-function closeOwnerModal(){document.getElementById('ownerVehiclesModal').classList.add('hidden')}
-
-document.getElementById('vehiclesBtn').addEventListener('click',function(){
-  if(currentRole==='owner')openOwnerModal();
-  else if(currentRole==='carrier')openVehModal();
+document.getElementById('printReportBtn').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canReport){showToast('Нет прав');return;}
+  applyReport();
+  document.body.classList.add('print-report');
+  setTimeout(()=>window.print(),150);
 });
-document.getElementById('vehicleSaveBtn').addEventListener('click',saveVehicle);
-document.getElementById('vehCloseBtn').addEventListener('click',closeVehModal);
-document.getElementById('vehicleInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();saveVehicle();}});
-document.getElementById('vehiclesCloseBtn').addEventListener('click',closeOwnerModal);
-document.getElementById('ownerVehAddBtn').addEventListener('click',ownerAddVehicle);
-document.getElementById('ownerVehInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownerAddVehicle();}});
-['vehicleModal','ownerVehiclesModal'].forEach(function(id){
-  document.getElementById(id).addEventListener('click',function(e){
-    if(e.target.id!==id)return;
-    if(id==='vehicleModal')closeVehModal();else closeOwnerModal();
-  });
+document.getElementById('exportReportBtn').addEventListener('click',()=>{
+  if(!ROLES[currentRole]?.canExport){showToast('Нет прав');return;}
+  const data=lastFilteredData.length?lastFilteredData:getFilteredData();const tree=buildHierarchy(data);
+  const headers=['Перевозчик','период','Заказчик','Материал','Вес / час','Оплата нам','Оплата перевозчика','НДС к уплате','Наш доход','Доход (с НДС)'];const rows=[];const isZ=o=>!o.weight&&!o.ourPay&&!o.carrPay&&!o.income&&!o.incomeVat&&!o.vat;let grand={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};
+  Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{let cS={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};let cR=[];
+    Object.keys(tree[carrier]).sort().forEach(period=>{let pS={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};let pR=[];
+      Object.keys(tree[carrier][period]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(customer=>{let uS={weight:0,ourPay:0,carrPay:0,income:0,incomeVat:0,vat:0};let mR=[];
+        Object.keys(tree[carrier][period][customer]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(material=>{const n=tree[carrier][period][customer][material];if(isZ(n)||!material||material==='—')return;uS.weight+=n.weight;uS.ourPay+=n.ourPay;uS.carrPay+=n.carrPay;uS.income+=n.income;uS.incomeVat+=n.incomeVat;uS.vat+=n.vat;mR.push([carrier,period,customer,material,n.weight,n.ourPay,n.carrPay,n.vat,n.income,n.incomeVat]);});
+        if(!mR.length)return;pS.weight+=uS.weight;pS.ourPay+=uS.ourPay;pS.carrPay+=uS.carrPay;pS.income+=uS.income;pS.incomeVat+=uS.incomeVat;pS.vat+=uS.vat;mR.forEach(r=>pR.push(r));if(mR.length>1)pR.push([carrier,period,customer,'',uS.weight,uS.ourPay,uS.carrPay,uS.vat,uS.income,uS.incomeVat]);});
+      if(!pR.length)return;cS.weight+=pS.weight;cS.ourPay+=pS.ourPay;cS.carrPay+=pS.carrPay;cS.income+=pS.income;cS.incomeVat+=pS.incomeVat;cS.vat+=pS.vat;pR.forEach(r=>cR.push(r));if(!isZ(pS)&&period&&period!=='—')cR.push([carrier,period,'','',pS.weight,pS.ourPay,pS.carrPay,pS.vat,pS.income,pS.incomeVat]);});
+    if(!cR.length)return;grand.weight+=cS.weight;grand.ourPay+=cS.ourPay;grand.carrPay+=cS.carrPay;grand.income+=cS.income;grand.incomeVat+=cS.incomeVat;grand.vat+=cS.vat;if(!isZ(cS))rows.push([carrier,'','','',cS.weight,cS.ourPay,cS.carrPay,cS.vat,cS.income,cS.incomeVat]);cR.forEach(r=>rows.push(r));});
+  if(!isZ(grand))rows.push(['Общий итог','','','',grand.weight,grand.ourPay,grand.carrPay,grand.vat,grand.income,grand.incomeVat]);
+  const final=[];let prev=null;rows.forEach(r=>{const k=JSON.stringify(r);if(k!==prev){final.push(r);prev=k;}});
+  const csv=[headers,...final].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Отчет_${today()}.csv`;a.click();showToast('Отчёт экспортирован');
 });
 
-/* ================= ЧАСТЬ 4. САМОСВАЛ И СТАРТОВЫЙ ЭКРАН КОНТРОЛЯ ================= */
+function renderLists(){['customers','materials','carriers'].forEach(key=>{const el=document.getElementById('list'+key.charAt(0).toUpperCase()+key.slice(1));if(!el)return;el.innerHTML=lists[key].sort((a,b)=>a.localeCompare(b,'ru')).map(v=>`<span class="chip">${v}<button onclick="removeFromList('${key}','${v.replace(/'/g,"\\'")}')">&times;</button></span>`).join('');});}
+function addToList(key){if(!ROLES[currentRole]?.canLists)return;const map={customers:'newCustomer',materials:'newMaterial',carriers:'newCarrier'};const val=document.getElementById(map[key]).value.trim();if(!val)return;if(!lists[key].includes(val)){lists[key].push(val);save();fillSelects();renderLists();}document.getElementById(map[key]).value='';showToast('Добавлено');}
+function removeFromList(key,val){if(!ROLES[currentRole]?.canLists)return;lists[key]=lists[key].filter(x=>x!==val);save();fillSelects();renderLists();}
+function exportCSV(){
+  if(!ROLES[currentRole]?.canExport){showToast('Нет прав');return;}
+  let data;
+  if(currentRole==='carrier' && currentCarrier){
+    data = entries.filter(e =>
+      e.carrier === currentCarrier &&
+      (e.createdBy === 'carrier' || e.createdBy === currentCarrier)
+    );
+  } else {
+    data = getVisibleEntries();
+  }
+  const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена материала','Итог материалы','Цена','Цена перевозчика','Оплата перевозчика','Оплата нам','Наш доход','период','ТТН/Счет/Упд','Заправка ДТ / л','Цена ДТ','Итог','Итог за вычетом ДТ'];
+  const rows=data.map(e=>[e.date,e.customer,e.material,e.carrier,e.weight,e.matPrice,e.matTotal,e.ourPrice,e.carrPrice,e.carrPay,e.ourPay,e.income,e.period,e.doc,e.fuelL,e.fuelPrice,e.fuelTotal,e.net]);
+  const csv=[h,...rows].map(r=>r.map(cell=>`"${String(cell??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  const suffix = (currentRole==='carrier' && currentCarrier) ? ('_'+currentCarrier) : '';
+  a.download=`data${suffix}_${today()}.csv`; a.click();
+  showToast('Выгружено записей: '+data.length);
+}
+function importCSV(){if(!ROLES[currentRole]?.canInput)return;document.getElementById('importFile').click();}
+document.getElementById('importFile').addEventListener('change',function(ev){const file=ev.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(e){const lines=e.target.result.split(/\r?\n/).filter(l=>l.trim());let added=0;for(let i=1;i<lines.length;i++){const cols=lines[i].split(';').map(c=>c.replace(/^"|"$/g,'').replace(/""/g,'"'));if(cols.length<5)continue;const entry={id:Date.now().toString(36)+i,date:cols[0],customer:cols[1],material:cols[2],carrier:cols[3],weight:num(cols[4]),matPrice:num(cols[5]),ourPrice:num(cols[7]),carrPrice:num(cols[8]),period:cols[12]||'',doc:cols[13]||'',fuelL:num(cols[14]),fuelPrice:num(cols[15])||76,createdBy:currentRole,created:new Date().toISOString()};Object.assign(entry,calc(entry));entries.push(entry);added++;if(entry.customer&&!lists.customers.includes(entry.customer))lists.customers.push(entry.customer);if(entry.material&&!lists.materials.includes(entry.material))lists.materials.push(entry.material);if(entry.carrier&&!lists.carriers.includes(entry.carrier))lists.carriers.push(entry.carrier);}save();fillSelects();renderList();renderLists();showToast('Импортировано: '+added);};reader.readAsText(file,'utf-8');ev.target.value='';});
+function clearAllData(){if(!ROLES[currentRole]?.canClear)return;if(!confirm('Удалить ВСЕ записи?'))return;entries=[];save();renderList();applyReport();showToast('Очищено');}
 
-/* --- Самосвал: «драйв» на добавлении, «высыпание груза» на изменении --- */
+function switchScreen(name){
+  const r=ROLES[currentRole];if(!r)return;
+  if(name==='control'&&currentRole!=='control')return;
+  if(name==='input'&&!r.canInput)return;
+  if(name==='list'&&!r.canList)return;
+  if(name==='taxes'&&!r.canTaxes)return;
+  if(name==='report'&&!r.canReport)return;
+  if(name==='lists'&&!r.canLists)return;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  const nb=document.querySelector(`nav button[data-screen="${name}"]`);if(nb)nb.classList.add('active');
+  if(name==='list')renderList();
+  if(name==='report')applyReport();
+  if(name==='taxes')renderTaxes();
+  if(name==='lists')renderLists();
+  if(name==='control')renderControl();
+}
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>switchScreen(btn.dataset.screen)));
+window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY||e.key===LISTS_KEY){if(e.key===STORAGE_KEY&&e.newValue)try{entries=JSON.parse(e.newValue);}catch(_){}if(e.key===LISTS_KEY&&e.newValue)try{lists=JSON.parse(e.newValue);}catch(_){}fillSelects();renderList();if(document.getElementById('screen-report')?.classList.contains('active'))applyReport();if(document.getElementById('screen-control')?.classList.contains('active'))renderControl();if(document.getElementById('screen-taxes')?.classList.contains('active'))renderTaxes();updateCount();}});
+document.getElementById('fDate').value=today();updateLiveCalc();
+
+const reconBtn=document.getElementById('reconnectFbBtn');
+if(reconBtn) reconBtn.addEventListener('click',()=>connectFirebase(false));
+
+const savePwBtn=document.getElementById('savePasswordsBtn');
+if(savePwBtn) savePwBtn.addEventListener('click',()=>{
+  if(currentRole!=='owner'){ showToast('Только владелец'); return; }
+  const op=document.getElementById('newOwnerPass').value;
+  const cp=document.getElementById('newCarrierPass').value;
+  const kp=document.getElementById('newControlPass').value;
+  if(op!=='') PASSWORDS.owner=op;
+  if(cp!=='') PASSWORDS.carrier=cp;
+  if(kp!=='') PASSWORDS.control=kp;
+  localStorage.setItem(PW_KEY, JSON.stringify(PASSWORDS));
+  if(fbConnected && fbRef){
+    fbRef.child('passwords').set(PASSWORDS).catch(e=>console.error(e));
+  }
+  document.getElementById('newOwnerPass').value='';
+  document.getElementById('newCarrierPass').value='';
+  document.getElementById('newControlPass').value='';
+  showToast('Пароли сохранены');
+});
+
+const unbindBtn=document.getElementById('unbindCarrierBtn');
+if(unbindBtn) unbindBtn.addEventListener('click',()=>{
+  const p=document.getElementById('ownerPassForUnbind').value.trim();
+  const expected=PASSWORDS.owner||'';
+  if(expected && p!==expected){ showToast('Неверный пароль владельца'); return; }
+  if(!expected && p!==''){ showToast('Неверный пароль владельца'); return; }
+  localStorage.removeItem('sales_app_carrier_bound_v3');
+  localStorage.removeItem('sales_app_carrier_v3');
+  document.getElementById('ownerPassForUnbind').value='';
+  showToast('Привязка сброшена. При следующем входе перевозчик выберет заново.');
+});
+
+window.addEventListener('online',()=>{ if(localStorage.getItem(FB_CFG_KEY)&&localStorage.getItem(ROOM_KEY)) connectFirebase(true); });
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && localStorage.getItem(FB_CFG_KEY) && localStorage.getItem(ROOM_KEY) && !fbConnected){
+    connectFirebase(true);
+  }
+});
+</script>
+
+<script>
+/* ---------- 1. Утилиты: экранирование и локальная дата ---------- */
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function isoLocal(d){
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+m+'-'+day;
+}
+/* Перекрывает старую today() (она брала UTC) */
+function today(){ return isoLocal(new Date()); }
+
+/* ---------- 2. Пароли: SHA-256 вместо открытого текста ---------- */
+function __fallbackHash(s){
+  let h1=0x811c9dc5,h2=0x1000193;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    h1=Math.imul(h1^c,16777619)>>>0;
+    h2=(h2+c*31)>>>0;
+  }
+  return 'f$'+('0000000'+h1.toString(16)).slice(-8)+('0000000'+h2.toString(16)).slice(-8);
+}
+window.__hashPass=async function(s){
+  try{
+    if(window.crypto&&crypto.subtle){
+      const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+      return 'sha256$'+Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+  }catch(_){}
+  return __fallbackHash(s);
+};
+window.__checkPass=async function(pass,expected){
+  if(!expected) return true;
+  if(expected.indexOf('sha256$')===0) return (await __hashPass(pass))===expected;
+  return pass===expected;
+};
+
+/* ---------- 3. Вход: пересаживаем обработчик с проверкой хэша ---------- */
+(function(){
+  const lb=document.getElementById('loginBtn');
+  const lbNew=lb.cloneNode(true);
+  lb.parentNode.replaceChild(lbNew,lb);
+  document.getElementById('loginBtn').addEventListener('click',async function(){
+    const pass=document.getElementById('loginPass').value.trim();
+    const expected=PASSWORDS[selectedRole]||'';
+    if(!(await __checkPass(pass,expected))){ showToast('Неверный пароль'); return; }
+    if(selectedRole==='carrier'){
+      const bound=localStorage.getItem('sales_app_carrier_bound_v3');
+      if(bound){
+        currentCarrier=bound;
+      } else {
+        currentCarrier=document.getElementById('loginCarrier').value;
+        if(!currentCarrier){ showToast('Выберите перевозчика'); return; }
+        localStorage.setItem('sales_app_carrier_bound_v3', currentCarrier);
+      }
+      localStorage.setItem('sales_app_carrier_v3', currentCarrier);
+    } else {
+      currentCarrier=null;
+      localStorage.removeItem('sales_app_carrier_v3');
+    }
+    currentRole=selectedRole;
+    localStorage.setItem(ROLE_KEY, currentRole);
+    enterApp();
+  });
+})();
+
+/* ---------- 4. Список: экранирование + доход за вычетом налога ---------- */
+function renderList(){
+  const box=document.getElementById('entryList');
+  if(!box) return;
+  const fCard=document.getElementById('listFilterCard');
+  if(fCard) fCard.style.display=(currentRole==='owner')?'block':'none';
+  let data=getVisibleEntries();
+  if(currentRole==='owner'){
+    const _g=id=>{const el=document.getElementById(id);return el?el.value:'';};
+    const from=_g('lDateFrom'),to=_g('lDateTo'),cust=_g('lCustomer'),carr=_g('lCarrier');
+    if(from)data=data.filter(e=>e.date>=from);
+    if(to)data=data.filter(e=>e.date<=to);
+    if(cust)data=data.filter(e=>e.customer===cust);
+    if(carr)data=data.filter(e=>e.carrier===carr);
+  }
+  if(!data.length){box.innerHTML='<div class="empty">Нет записей</div>';return;}
+  const isCarrier=currentRole==='carrier';
+  const canTouch=e=>ROLES[currentRole]?.canInput&&(!isCarrier||e.createdBy!=='owner');
+  box.innerHTML=data.map(e=>{
+    const netIncome=num(e.income)-taxOf(e);
+    const moneyLine=isCarrier
+      ? ''
+      : `<div class="money">Доход: <span style="color:${netIncome>=0?'var(--success)':'var(--danger)'}">${fmt(netIncome)} ₽</span></div>`;
+    const taxLabel=e.taxMode==='vat22'?' · С НДС 22%':e.taxMode==='none'?' · Без НДС':e.taxMode==='custom'?' · Налог '+fmt(e.taxRate)+'%':'';
+    const periodLine=isCarrier
+      ? `<div class="meta">Вес: ${fmt(e.weight)}</div>`
+      : `<div class="meta">Вес: ${fmt(e.weight)} · Период: ${esc(e.period)||'—'}${taxLabel}</div>`;
+    return `<div class="entry-card">
+      <div class="top"><div><div class="customer">${esc(e.customer)}</div><div class="meta">${esc(e.material)} · ${esc(e.carrier)}</div></div><div class="date">${esc(e.date)}</div></div>
+      ${periodLine}
+      ${isCarrier?'':moneyLine}
+      ${e.fuelL?`<div class="meta">ДТ: ${fmt(e.fuelL)} л${isCarrier?'':' = '+fmt(e.fuelTotal)+' ₽'}</div>`:''}
+      ${canTouch(e)?`<div class="actions"><button class="btn btn-sm btn-secondary" onclick="editEntry('${esc(e.id)}')">Изменить</button><button class="btn btn-sm btn-danger" onclick="deleteEntry('${esc(e.id)}')">Удалить</button></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 4а. Контроль: день + итог за день (доход минус налог) ---------- */
+function renderControl(){
+  const box=document.getElementById('controlList');
+  if(!box) return;
+  const el=document.getElementById('cDate');
+  const day=(el&&el.value)?el.value:isoLocal(new Date(Date.now()-86400000));
+  if(el&&!el.value) el.value=day;
+  const data=entries.filter(e=>e.date===day).slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  const hint=document.getElementById('controlHint');
+  if(hint) hint.textContent='Показаны записи за '+day;
+  if(!data.length){ box.innerHTML='<div class="empty">За этот день записей нет</div>'; return; }
+  let total=0;
+  data.forEach(e=>{ total+=num(e.income)-taxOf(e); });
+  total=Math.round((total+Number.EPSILON)*100)/100;
+  box.innerHTML=data.map(e=>{
+    const net=num(e.income)-taxOf(e);
+    return `<div class="entry-card"><div style="font-size:.95rem;font-weight:600">${esc(e.customer)} — ${esc(e.material)} — ${esc(e.carrier)} — ${fmt(e.weight)} — <span style="color:${net>=0?'var(--success)':'var(--danger)'}">${fmt(net)} ₽</span></div></div>`;
+  }).join('')
+  +`<div class="entry-card" style="background:rgba(34,197,94,.1);border-color:var(--success)"><div style="font-size:1rem;font-weight:700;display:flex;justify-content:space-between"><span>Итог за день</span><span style="color:${total>=0?'var(--success)':'var(--danger)'}">${fmt(total)} ₽</span></div><div class="meta" style="text-align:right">Записей: ${data.length}</div></div>`;
+}
+document.getElementById('applyControl').addEventListener('click',renderControl);
+document.getElementById('resetControl').addEventListener('click',()=>{const el=document.getElementById('cDate');if(el)el.value=isoLocal(new Date(Date.now()-86400000));renderControl();});
+
+/* ---------- 5. Справочники: экранирование значений ---------- */
+function renderLists(){
+  ['customers','materials','carriers'].forEach(function(key){
+    const el=document.getElementById('list'+key.charAt(0).toUpperCase()+key.slice(1));
+    if(!el)return;
+    el.innerHTML=lists[key].slice().sort((a,b)=>a.localeCompare(b,'ru')).map(function(v){
+      return `<span class="chip">${esc(v)}<button onclick="removeFromList('${key}','${esc(v)}')">&times;</button></span>`;
+    }).join('');
+  });
+}
+
+/* ---------- 7. Сохранение паролей: в облако уходит только хэш ---------- */
+(function(){
+  const spb=document.getElementById('savePasswordsBtn');
+  if(!spb)return;
+  const spbNew=spb.cloneNode(true);
+  spb.parentNode.replaceChild(spbNew,spb);
+  document.getElementById('savePasswordsBtn').addEventListener('click',async function(){
+    if(currentRole!=='owner'){ showToast('Только владелец'); return; }
+    const op=document.getElementById('newOwnerPass').value;
+    const cp=document.getElementById('newCarrierPass').value;
+    const kp=document.getElementById('newControlPass').value;
+    if(op!=='') PASSWORDS.owner=await __hashPass(op);
+    if(cp!=='') PASSWORDS.carrier=await __hashPass(cp);
+    if(kp!=='') PASSWORDS.control=await __hashPass(kp);
+    localStorage.setItem(PW_KEY, JSON.stringify(PASSWORDS));
+    if(fbConnected&&fbRef){
+      fbRef.child('passwords').set(PASSWORDS).catch(e=>console.error(e));
+    }
+    document.getElementById('newOwnerPass').value='';
+    document.getElementById('newCarrierPass').value='';
+    document.getElementById('newControlPass').value='';
+    showToast('Пароли сохранены (в облаке — только хэши)');
+  });
+
+  /* ---------- 8. Сброс привязки: через ту же проверку хэша ---------- */
+  const ub=document.getElementById('unbindCarrierBtn');
+  if(!ub)return;
+  const ubNew=ub.cloneNode(true);
+  ub.parentNode.replaceChild(ubNew,ub);
+  document.getElementById('unbindCarrierBtn').addEventListener('click',async function(){
+    const p=document.getElementById('ownerPassForUnbind').value.trim();
+    if(!(await __checkPass(p,PASSWORDS.owner||''))){ showToast('Неверный пароль владельца'); return; }
+    localStorage.removeItem('sales_app_carrier_bound_v3');
+    localStorage.removeItem('sales_app_carrier_v3');
+    document.getElementById('ownerPassForUnbind').value='';
+    showToast('Привязка сброшена. При следующем входе перевозчик выберет заново.');
+  });
+})();
+
+/* ---------- 9. «Очистить всё»: пароль владельца + удаление и в облаке ---------- */
+window.clearAllData=async function(){
+  if(!ROLES[currentRole]?.canClear)return;
+  const p=prompt('Введите пароль владельца для очистки ВСЕХ записей (локально и в облаке):')||'';
+  if(!(await __checkPass(p,PASSWORDS.owner||''))){ showToast('Неверный пароль владельца'); return; }
+  if(!confirm('Точно удалить ВСЕ записи? Действие необратимо.'))return;
+  entries=[];save(true);renderList();applyReport();
+  if(fbConnected&&fbRef){
+    fbRef.child('entries').remove().catch(()=>{});
+    fbRef.child('updatedAt').set(new Date().toISOString()).catch(()=>{});
+  }
+  showToast('Очищено локально и в облаке');
+};
+
+/* ---------- 10. Аварийный сброс паролей ---------- */
+document.getElementById('emergencyResetBtn').addEventListener('click', async function(){
+  if(!confirm('Сбросить ВСЕ пароли (владельца, перевозчиков и контроля)? После этого вход будет свободным, пароли можно задать заново в разделе «Списки».')) return;
+  if(!confirm('Точно сбросить? Это действие нельзя отменить.')) return;
+  PASSWORDS.owner=''; PASSWORDS.carrier=''; PASSWORDS.control='';
+  localStorage.setItem(PW_KEY, JSON.stringify(PASSWORDS));
+  if(fbConnected && fbRef){
+    try { await fbRef.child('passwords').set(PASSWORDS); } catch(_){}
+  }
+  document.getElementById('loginPass').value='';
+  showToast('Пароли сброшены. Вход свободный — задайте новые в разделе «Списки».');
+});
+</script>
+
+<script>
+// v30: нормализация дат + отчёт по ролям + экспорт CSV + печать отчёта
+(function(){
+  function normDate(v){
+    if(v==null) return '';
+    const t=String(v).trim();
+    let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m) return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+    m=t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+    if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    m=t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2})$/);
+    if(m) return '20'+m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    const d=new Date(t);
+    if(!isNaN(d.getTime())){
+      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    }
+    return t.slice(0,10);
+  }
+window.normDate=normDate;
+
+  entries=entries.map(e=>{const d=normDate(e.date);return d&&d!==e.date?Object.assign({},e,{date:d}):e;});
+
+  const _mte=mapToEntries;
+  window.mapToEntries=function(val){
+    return _mte(val).map(e=>{const d=normDate(e.date);return d&&d!==e.date?Object.assign({},e,{date:d}):e;});
+  };
+
+  const _gve=getVisibleEntries;
+  window.getVisibleEntries=function(){
+    return _gve().slice().sort((a,b)=>{
+      const ka=normDate(a.date),kb=normDate(b.date);
+      if(ka!==kb) return kb.localeCompare(ka);
+      return (b.created||'').localeCompare(a.created||'');
+    });
+  };
+
+  /* Отчёт: у перевозчика — только вес, у остальных — полная таблица */
+  const _applyReport=applyReport;
+  window.applyReport=function(){
+    if(currentRole==='carrier'){ const s=document.getElementById('rCarrier'); if(s){ s.value=''; s.disabled=true; } }
+    if(currentRole!=='carrier'){
+      const rC=document.getElementById('rCarrier'); if(rC) rC.disabled=false;
+      document.querySelectorAll('#screen-report .summary-card.print-empty').forEach(function(c){c.classList.remove('print-empty');});
+      _applyReport(); return;
+    }
+    const data=getFilteredData(); lastFilteredData=data;
+    let tw=0; data.forEach(e=>{tw+=num(e.weight);});
+    document.getElementById('sWeight').textContent=fmt(tw);
+    document.querySelectorAll('#screen-report .summary-card').forEach(function(c){c.classList.remove('print-empty');});
+    ['sOurPay','sCarrPay','sIncome','sNet'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){ el.textContent='—'; const c2=el.closest?el.closest('.summary-card'):el.parentElement; if(c2) c2.classList.add('print-empty'); }
+    });
+    const tCr=document.getElementById('taxCardRep');
+    if(tCr) tCr.style.display='none';
+    document.getElementById('sCount').textContent=data.length;
+
+    const thead=document.querySelector('#screen-report .report-table thead tr');
+    if(thead) thead.innerHTML='<th>Перевозчик / Период / Заказчик / Материал</th><th class="num">Вес</th>';
+
+    const tree=buildHierarchy(data);
+    const tbody=document.getElementById('hierBody');
+    let html='';
+    Object.keys(tree).sort((a,b)=>a.localeCompare(b,'ru')).forEach(carrier=>{
+      Object.keys(tree[carrier]).sort().forEach(period=>{
+        Object.keys(tree[carrier][period]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(customer=>{
+          Object.keys(tree[carrier][period][customer]).sort((a,b)=>a.localeCompare(b,'ru')).forEach(material=>{
+            const n=tree[carrier][period][customer][material];
+            if(!material||material==='—'||!n.weight) return;
+            const label=[carrier,period,customer,material].filter(x=>x&&x!=='—').join(' · ');
+            html+='<tr class="lvl-material"><td>'+esc(label)+'</td><td class="num">'+fmt(n.weight)+'</td></tr>';
+          });
+        });
+      });
+    });
+    tbody.innerHTML=html||'<tr><td colspan="2" class="empty">Нет данных</td></tr>';
+  };
+
+  /* Экспорт CSV: у перевозчика — свои поля, у владельца — с учётом фильтров дат */
+  window.exportCSV=function(onlyFiltered){
+    const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
+    if(currentRole==='carrier'&&currentCarrier){
+      const data=getVisibleEntries();
+      const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Заправка ДТ / л','Цена ДТ','ТТН/Счет/Упд'];
+      const rows=data.map(e=>[e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.fuelL),r2(e.fuelPrice),e.doc]);
+      const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+      const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download='data_'+currentCarrier+'_'+today()+'.csv'; a.click();
+      showToast('Выгружено записей: '+data.length);
+      return;
+    }
+    if(!ROLES[currentRole]?.canExport){ showToast('Нет прав'); return; }
+    const data=onlyFiltered?((lastFilteredData&&lastFilteredData.length)?lastFilteredData:getFilteredData()):getVisibleEntries();
+    const h=['Дата','Заказчик','Материал','Перевозчик','Вес / час','Цена материала','Итог материалы','Цена','Цена перевозчика','Оплата перевозчика','Оплата нам','Наш доход','период','ТТН/Счет/Упд','Заправка ДТ / л','Цена ДТ','Итог','Итог за вычетом ДТ','НДС к уплате','Доход (с НДС)'];
+    const rows=data.map(e=>[e.date,e.customer,e.material,e.carrier,r2(e.weight),r2(e.matPrice),r2(e.matTotal),r2(e.ourPrice),r2(e.carrPrice),r2(e.carrPay),r2(e.ourPay),r2(e.income),e.period,e.doc,r2(e.fuelL),r2(e.fuelPrice),r2(e.fuelTotal),r2(e.net),taxOf(e),r2(e.income)]);
+    const csv=[h,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    if(onlyFiltered){
+      const f=document.getElementById('rDateFrom').value, t=document.getElementById('rDateTo').value;
+      a.download='otchet_'+(f||'vse-daty')+'_'+(t||today())+'.csv';
+    } else { a.download='data_'+today()+'.csv'; }
+    a.click();
+    showToast('Выгружено записей: '+data.length);
+  };
+  ['applyFilters','resetFilters','printReportBtn','exportReportBtn'].forEach(function(id){
+    const el=document.getElementById(id);
+    if(!el) return;
+    const clone=el.cloneNode(true);
+    el.parentNode.replaceChild(clone,el);
+  });
+  document.getElementById('applyFilters').addEventListener('click',applyReport);
+  document.getElementById('resetFilters').addEventListener('click',function(){
+    ['rDateFrom','rDateTo','rCustomer','rMaterial','rCarrier','rPeriod'].forEach(id=>document.getElementById(id).value='');
+    applyReport();
+  });
+
+  /* Печать отчёта: та же полная таблица, что на экране */
+  document.getElementById('printReportBtn').addEventListener('click',function(){
+    if(!ROLES[currentRole]?.canReport){showToast('Нет прав');return;}
+    applyReport();
+    document.body.classList.add('print-report');
+    setTimeout(()=>window.print(),150);
+    window.onafterprint=function(){
+      document.body.classList.remove('print-report','print-taxes');
+      if(currentRole&&currentRole!=='carrier') applyReport();
+    };
+  });
+  document.getElementById('exportReportBtn').addEventListener('click',function(){
+    if(!ROLES[currentRole]?.canExport){showToast('Нет прав');return;}
+    applyReport();
+    exportCSV(true);
+  });
+  document.title='Учёт продаж · v30';
+})();
+</script>
+
+<script>
+// Импорт CSV — только новые записи, без дублирования
+(function(){
+  const inp=document.getElementById('importFile');
+  if(!inp) return;
+  const clone=inp.cloneNode(true);
+  inp.parentNode.replaceChild(clone,inp);
+  document.getElementById('importFile').addEventListener('change',function(ev){
+    const file=ev.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=function(e){
+      const lines=e.target.result.split(/\r?\n/).filter(l=>l.trim());
+      let added=0, skipped=0;
+
+      const _nd=window.normDate||(s=>String(s||'').trim().slice(0,10));
+      const keyOf=e=>[_nd(e.date),e.customer,e.material,e.carrier,e.weight].map(x=>String(x??'').trim()).join('|');
+      const existing=new Set(entries.map(keyOf));
+
+      for(let i=1;i<lines.length;i++){
+        const cols=lines[i].split(';').map(c=>c.replace(/^"|"$/g,'').replace(/""/g,'"'));
+        if(cols.length<5) continue;
+        const entry={
+          id:Date.now().toString(36)+i+Math.random().toString(36).slice(2,5),
+          date:_nd(cols[0]),customer:cols[1],material:cols[2],carrier:cols[3],
+          weight:num(cols[4]),matPrice:num(cols[5]),ourPrice:num(cols[7]),carrPrice:num(cols[8]),
+          period:cols[12]||'',doc:cols[13]||'',
+          fuelL:num(cols[14]),fuelPrice:num(cols[15])||76,
+          createdBy:currentRole,created:new Date().toISOString()
+        };
+        Object.assign(entry,calc(entry));
+        if(existing.has(keyOf(entry))){ skipped++; continue; }
+        existing.add(keyOf(entry));
+        entries.push(entry); added++;
+        if(entry.customer&&!lists.customers.includes(entry.customer))lists.customers.push(entry.customer);
+        if(entry.material&&!lists.materials.includes(entry.material))lists.materials.push(entry.material);
+        if(entry.carrier&&!lists.carriers.includes(entry.carrier))lists.carriers.push(entry.carrier);
+      }
+      save(); fillSelects(); renderList(); renderLists();
+      showToast('Добавлено: '+added+(skipped?', пропущено дублей: '+skipped:''));
+    };
+    reader.readAsText(file,'utf-8');
+    ev.target.value='';
+  });
+})();
+</script>
+
+<!-- Окно «Баланс» -->
+<div id="cardsModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3>💰 Баланс</h3>
+    <p class="sub" id="cardsModalDate">—</p>
+    <label>Сбер</label><input type="number" id="card_sber" step="0.01" min="0" placeholder="0" />
+    <label>Альфа</label><input type="number" id="card_alfa" step="0.01" min="0" placeholder="0" />
+    <label>Ликард</label><input type="number" id="card_likard" step="0.01" min="0" placeholder="0" />
+    <label>Платон</label><input type="number" id="card_platon" step="0.01" min="0" placeholder="0" />
+    <button class="btn" id="cardsSaveBtn">Сохранить</button>
+    <button class="btn btn-secondary" id="cardsCloseBtn" style="margin-top:8px">Закрыть</button>
+  </div>
+</div>
+
+<!-- Реестр авто: окна ввода -->
+<div id="vehicleModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3>🚛 Машина на сегодня</h3>
+    <p class="sub" id="vehModalSub">Отметка появится в реестре у владельца.</p>
+    <div id="vehTodayChips" class="chip-list" style="margin-bottom:10px"></div>
+    <input type="text" id="vehicleInput" placeholder="Например: В123АВ 59" autocomplete="off" maxlength="20" style="text-transform:uppercase" />
+    <button class="btn" id="vehicleSaveBtn">Отметиться</button>
+    <button class="btn btn-secondary" id="vehCloseBtn" style="margin-top:8px">Закрыть</button>
+  </div>
+</div>
+<div id="ownerVehiclesModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3>🚚 На линии сегодня</h3>
+    <p class="sub" id="vehiclesSummary">—</p>
+    <div id="vehiclesList" class="v-list"></div>
+    <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px">
+      <label>Добавить авто перевозчику</label>
+      <select id="ownerVehCarrier" style="margin-bottom:8px"></select>
+      <div class="list-edit"><input type="text" id="ownerVehInput" placeholder="Например: В123АВ 59" maxlength="20" style="text-transform:uppercase;margin-bottom:0" /><button class="btn btn-sm" id="ownerVehAddBtn">+</button></div>
+    </div>
+    <button class="btn btn-secondary" id="vehiclesCloseBtn" style="margin-top:8px">Закрыть</button>
+  </div>
+</div>
+
+<script>
+/* ===== Строчка «Баланс» за день (владелец вводит, контроль видит) ===== */
+(function(){
+  const CARD_FIELDS=['sber','alfa','likard','platon'];
+  const NAMES={sber:'Сбер',alfa:'Альфа',likard:'Ликард',platon:'Платон'};
+  let cardAll={};
+
+  function updateCardsStrip(){
+    const strip=document.getElementById('fuelCardsStrip');
+    if(!strip) return;
+    if(currentRole!=='owner'&&currentRole!=='control'){ strip.classList.add('hidden'); return; }
+    strip.classList.remove('hidden');
+    const date=isoLocal(new Date());
+    const rec=(cardAll&&cardAll[date])||{};
+    const parts=CARD_FIELDS.filter(f=>num(rec[f])).map(f=>NAMES[f]+' '+fmt(rec[f]));
+    strip.innerHTML='<div class="vehline"><span class="veh-name">💰 Баланс за '+date+'</span><span class="veh-nums">'+(parts.length?esc(parts.join(' · ')):'не заполнено')+'</span></div>'
+      +(currentRole==='owner'?'<div style="padding:6px 0"><button class="btn btn-sm btn-secondary" id="editCardsBtn">✏️ Изменить баланс</button></div>':'');
+    const eb=document.getElementById('editCardsBtn');
+    if(eb) eb.addEventListener('click',openCardsModal);
+  }
+
+  function openCardsModal(){
+    if(currentRole!=='owner') return;
+    const date=isoLocal(new Date());
+    document.getElementById('cardsModalDate').textContent='Баланс за '+date;
+    const rec=(cardAll&&cardAll[date])||{};
+    CARD_FIELDS.forEach(f=>{ const el=document.getElementById('card_'+f); if(el) el.value=num(rec[f])||''; });
+    document.getElementById('cardsModal').classList.remove('hidden');
+  }
+  function closeCardsModal(){ document.getElementById('cardsModal').classList.add('hidden'); }
+
+  function saveCards(){
+    if(currentRole!=='owner'){ closeCardsModal(); return; }
+    if(!(fbRef&&fbConnected)){ showToast('Нет связи с облаком — баланс не сохранится'); return; }
+    const date=isoLocal(new Date());
+    const rec={};
+    CARD_FIELDS.forEach(f=>rec[f]=num(document.getElementById('card_'+f).value));
+    fbRef.child('fuelcards/'+date).set({sber:rec.sber,alfa:rec.alfa,likard:rec.likard,platon:rec.platon,ts:Date.now()})
+      .catch(function(){ showToast('Ошибка записи'); });
+    if(!cardAll[date]) cardAll[date]={};
+    Object.assign(cardAll[date],rec);
+    closeCardsModal();
+    updateCardsStrip();
+    showToast('Баланс сохранён за '+date);
+  }
+
+  const _ea3=window.enterApp;
+  window.enterApp=function(){ _ea3(); updateCardsStrip(); };
+  const _cf3=window.connectFirebase;
+  window.connectFirebase=function(silent){
+    _cf3(silent);
+    if(fbRef&&fbConnected){
+      fbRef.child('fuelcards').on('value',function(s){
+        cardAll=s.val()||{};
+        updateCardsStrip();
+      });
+    }
+  };
+
+  document.getElementById('cardsSaveBtn').addEventListener('click',saveCards);
+  document.getElementById('cardsCloseBtn').addEventListener('click',closeCardsModal);
+  document.getElementById('cardsModal').addEventListener('click',function(e){
+    if(e.target.id==='cardsModal') closeCardsModal();
+  });
+})();
+</script>
+
+<script>
+/* ===== Реестр авто на линии + полоска «На линии» ===== */
+(function(){
+  const VEH_KEY='sales_app_vehicle_today_v2';
+  const VEH_LAST='sales_app_vehicle_last_v1';
+  const VEH_PROMPT='sales_app_vehicle_prompt_v2';
+  const VEH_QUEUE='sales_app_vehicle_queue_v2';
+  let vehAll={};
+
+  function todayKey(){ return isoLocal(new Date()); }
+  function plural(n,one,few,many){const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return one;if(m10>=2&&m10<=4&&(m100<10||m100>=20))return few;return many;}
+  function enc(s){ return encodeURIComponent(s); }
+  function vehPath(date,carrier,vehicle){ return 'vehicles/'+date+'/'+enc(carrier)+'/'+enc(vehicle); }
+
+  function todayState(){
+    try{ const v=JSON.parse(localStorage.getItem(VEH_KEY)||'null'); if(v&&v.date===todayKey()&&Array.isArray(v.numbers)) return v; }catch(_){}
+    return {date:todayKey(), numbers:[]};
+  }
+  function saveTodayState(st){ localStorage.setItem(VEH_KEY, JSON.stringify(st)); }
+  function numbersToday(){ return todayState().numbers; }
+
+  function wasPromptedToday(){
+    try{ const v=JSON.parse(localStorage.getItem(VEH_PROMPT)||'null'); return !!(v&&v.date===todayKey()); }catch(_){ return false; }
+  }
+  function markPrompted(){ localStorage.setItem(VEH_PROMPT, JSON.stringify({date:todayKey()})); }
+
+  function queueOp(op,date,carrier,vehicle,ts){
+    let q=[]; try{ q=JSON.parse(localStorage.getItem(VEH_QUEUE)||'[]'); }catch(_){}
+    q.push({op:op,date:date,carrier:carrier,vehicle:vehicle,ts:ts});
+    localStorage.setItem(VEH_QUEUE, JSON.stringify(q));
+  }
+  function queueFlush(){
+    if(!fbConnected||!fbRef) return;
+    let q=[]; try{ q=JSON.parse(localStorage.getItem(VEH_QUEUE)||'[]'); }catch(_){}
+    if(!q.length) return;
+    const rest=[];
+    q.forEach(function(it){
+      if(!it||it.date!==todayKey()) return;
+      const p=vehPath(it.date,it.carrier,it.vehicle);
+      if(it.op==='rm') fbRef.child(p).remove().catch(function(){ rest.push(it); });
+      else fbRef.child(p).set({vehicle:it.vehicle,carrier:it.carrier,ts:it.ts}).catch(function(){ rest.push(it); });
+    });
+    localStorage.setItem(VEH_QUEUE, JSON.stringify(rest));
+  }
+
+  function addVehicle(v){
+    const date=todayKey();
+    const st=todayState();
+    if(st.numbers.indexOf(v)<0){ st.numbers.push(v); saveTodayState(st); }
+    queueOp('set',date,currentCarrier,v,Date.now());
+    localStorage.setItem(VEH_LAST, v);
+    queueFlush();
+    updateVehiclesStrip();
+  }
+  function removeVehicle(v){
+    const date=todayKey();
+       st.numbers=st.numbers.filter(function(x){return x!==v;}); saveTodayState(st);
+    queueOp('rm',date,currentCarrier,v,Date.now());
+    queueFlush();
+    updateVehiclesStrip();
+  }
+
+  /* Полоска «На линии» */
+  function updateVehiclesStrip(){
+    const strip=document.getElementById('vehiclesStrip');
+    if(!strip) return;
+    if(!currentRole){ strip.classList.add('hidden'); return; }
+    strip.classList.remove('hidden');
+    if(currentRole==='carrier'&&currentCarrier){
+      const nums=numbersToday();
+      strip.innerHTML='<div class="vehline"><span class="veh-name">'+esc(currentCarrier)+'</span><span class="veh-nums">'+(nums.length?esc(nums.join(', ')):'не отмечено')+'</span></div>';
+      return;
+    }
+    const date=todayKey();
+    const day=(vehAll&&vehAll[date])||{};
+    const byCarrier={};
+    Object.keys(day).forEach(function(c){
+      const recs=day[c]||{};
+      Object.keys(recs).forEach(function(k){
+        const r=recs[k]; if(!r||!r.vehicle) return;
+        let name=r.carrier||c;
+        try{ name=decodeURIComponent(name); }catch(_){}
+        if(!byCarrier[name]) byCarrier[name]=[];
+        const up=r.vehicle.toUpperCase();
+        if(byCarrier[name].indexOf(up)<0) byCarrier[name].push(up);
+      });
+    });
+    const keys=Object.keys(byCarrier).sort(function(a,b){return a.localeCompare(b,'ru');});
+    if(!keys.length){ strip.innerHTML='<div class="empty" style="padding:4px 0">🚚 На линии сегодня: авто не отмечено</div>'; return; }
+    let cars=0; keys.forEach(function(k){ cars+=byCarrier[k].length; });
+    strip.innerHTML='<div style="font-weight:600;margin-bottom:4px">🚚 На линии: '+cars+' '+plural(cars,'авто','авто','авто')+' · '+keys.length+' '+plural(keys.length,'перевозчик','перевозчика','перевозчиков')+'</div>'
+      +keys.map(function(k){
+        return '<div class="vehline"><span class="veh-name">'+esc(k)+'</span><span class="veh-nums">'+esc(byCarrier[k].join(', '))+'</span></div>';
+      }).join('');
+  }
+
+  function updateVehBtn(){
+    const btn=document.getElementById('vehiclesBtn');
+    if(!(currentRole==='carrier'&&currentCarrier)) return;
+    const nums=numbersToday();
+    btn.textContent = nums.length===1 ? ('🚚 '+nums[0]) : (nums.length>1 ? ('🚚 Авто: '+nums.length) : '🚚 Авто');
+  }
+
+  function renderVehChips(){
+    const box=document.getElementById('vehTodayChips');
+    if(!box) return;
+    const nums=numbersToday();
+    box.innerHTML=nums.map(function(v){
+      return '<span class="chip">'+esc(v)+'<button title="Убрать номер" onclick="vehRemoveNum(\''+esc(v).replace(/'/g,"\\'")+'\')">&times;</button></span>';
+    }).join('');
+  }
+  window.vehRemoveNum=function(v){ removeVehicle(v); renderVehChips(); updateVehBtn(); };
+
+  function openVehModal(){
+    const inp=document.getElementById('vehicleInput');
+    const nums=numbersToday();
+    inp.value = nums.length ? '' : (localStorage.getItem(VEH_LAST)||'');
+    const sub=document.getElementById('vehModalSub');
+    if(sub) sub.textContent = nums.length
+      ? 'Сегодня уже отмечено: можно добавить ещё, убрать (×) или перегнать на другую машину.'
+      : 'Отметка появится в реестре у владельца. Номер можно изменить в любой момент через кнопку 🚚 в шапке.';
+    renderVehChips();
+    document.getElementById('vehicleModal').classList.remove('hidden');
+    setTimeout(function(){ inp.focus(); },120);
+  }
+  function closeVehModal(){ document.getElementById('vehicleModal').classList.add('hidden'); }
+  function openOwnerModal(){
+    renderVehiclesModal();
+    fillOwnerVehCarrier();
+    document.getElementById('ownerVehiclesModal').classList.remove('hidden');
+    if(fbRef){
+      fbRef.child('vehicles').once('value').then(function(s){
+        vehAll=s.val()||{}; renderVehiclesModal(); updateVehiclesStrip(); fillOwnerVehCarrier();
+      }).catch(function(){});
+    }
+  }
+  function closeOwnerModal(){ document.getElementById('ownerVehiclesModal').classList.add('hidden'); }
+
+  function fillOwnerVehCarrier(){
+    const sel=document.getElementById('ownerVehCarrier');
+    if(!sel) return;
+    const cur=sel.value;
+    sel.innerHTML='';
+    const ph=document.createElement('option'); ph.value=''; ph.textContent='Выберите перевозчика'; sel.appendChild(ph);
+    lists.carriers.slice().sort(function(a,b){return a.localeCompare(b,'ru');}).forEach(function(n){
+      const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o);
+    });
+    if(cur) sel.value=cur;
+  }
+
+  function ownerAddVehicle(){
+    const sel=document.getElementById('ownerVehCarrier');
+    const inp=document.getElementById('ownerVehInput');
+    const carrier=(sel&&sel.value)?sel.value:'';
+    const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
+    if(!carrier){ showToast('Выберите перевозчика'); return; }
+    if(!v){ showToast('Введите номер машины'); inp.focus(); return; }
+    if(!confirm('Добавить авто «'+v+'» на линию для «'+carrier+'»?')) return;
+    if(!(fbRef&&fbConnected)){ showToast('Нет связи с облаком — отметка не сохранится'); return; }
+    const date=todayKey();
+    fbRef.child(vehPath(date,carrier,v)).set({vehicle:v,carrier:carrier,ts:Date.now()})
+      .catch(function(){ showToast('Ошибка записи'); });
+    inp.value='';
+    showToast('Отмечено на линии: '+carrier+' — '+v);
+  }
+
+  function saveVehicle(){
+    const inp=document.getElementById('vehicleInput');
+    const v=inp.value.trim().toUpperCase().replace(/["'`<>]/g,'').replace(/\s+/g,' ');
+    if(!v){ showToast('Введите номер машины'); inp.focus(); return; }
+    if(!(currentRole==='carrier'&&currentCarrier)) return;
+    if(!confirm('Проверьте номер: «'+v+'»\nВсё верно — «OK». Ошиблись — «Отмена» и введите заново.')) { inp.focus(); return; }
+    addVehicle(v);
+    inp.value='';
+    renderVehChips();
+    updateVehBtn();
+    closeVehModal();
+    showToast('Отмечено на линии: '+v);
+  }
+
+  window.ownerVehDel=function(path){
+    if(currentRole!=='owner') return;
+    if(!confirm('Удалить этот номер из реестра «На линии»?')) return;
+    if(fbRef&&fbConnected){
+      fbRef.child(path).remove().catch(function(){ showToast('Ошибка удаления'); });
+    }
+    const pp=path.split('/');
+    try{ if(vehAll&&vehAll[pp[1]]&&vehAll[pp[1]][pp[2]]){ delete vehAll[pp[1]][pp[2]][pp[3]]; renderVehiclesModal(); updateVehiclesStrip(); } }catch(_){}
+    showToast('Отметка удалена');
+  };
+
+  function renderVehiclesModal(){
+    const date=todayKey();
+    const day=(vehAll&&vehAll[date])||{};
+    const byCarrier={};
+    Object.keys(day).forEach(function(c){
+      const recs=day[c]||{};
+      Object.keys(recs).forEach(function(k){
+        const r=recs[k]; if(!r||!r.vehicle) return;
+        let name=r.carrier||c;
+        try{ name=decodeURIComponent(name); }catch(_){}
+        if(!byCarrier[name]) byCarrier[name]={};
+        const up=r.vehicle.toUpperCase();
+        if(!byCarrier[name][up]) byCarrier[name][up]={v:r.vehicle,ts:0,path:'vehicles/'+date+'/'+c+'/'+k};
+        if((r.ts||0)>byCarrier[name][up].ts) byCarrier[name][up].ts=r.ts||0;
+      });
+    });
+    const names=Object.keys(byCarrier).sort(function(a,b){return a.localeCompare(b,'ru');});
+    let cars=0, last=0;
+    names.forEach(function(n){ Object.keys(byCarrier[n]).forEach(function(u){ cars++; const t2=byCarrier[n][u].ts; if(t2>last) last=t2; }); });
+    document.getElementById('vehiclesSummary').textContent='На линии: '+names.length+' '+plural(names.length,'перевозчик','перевозчика','перевозчиков')+', '+cars+' '+plural(cars,'авто','авто','авто');
+    const box=document.getElementById('vehiclesList');
+    if(!names.length){ box.innerHTML='<div class="empty" style="padding:20px">Сегодня отметок нет</div>'; return; }
+    box.innerHTML=names.map(function(n){
+      const vs=Object.values(byCarrier[n]).sort(function(a,b){return b.ts-a.ts;});
+      const t2=Math.max.apply(null,vs.map(function(x){return x.ts;}));
+      const time=t2?new Date(t2).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+      return '<div class="vline"><div class="v-top"><span class="v-name">'+esc(n)+'</span><span class="v-time">'+time+'</span></div><div class="v-chips">'+vs.map(function(x){return '<span class="v-one">'+esc(x.v)+'<button class="v-del" title="Удалить отметку" onclick="ownerVehDel(\''+x.path+'\')">&times;</button></span>';}).join('')+'</div></div>';
+    }).join('');
+  }
+
+  function vehAfterLogin(){
+    const btn=document.getElementById('vehiclesBtn');
+    if(currentRole==='carrier'&&currentCarrier){
+      btn.classList.remove('hidden');
+      updateVehBtn();
+      const nums=numbersToday();
+      if(!nums.length && !wasPromptedToday()){
+        markPrompted();
+        openVehModal();
+      }
+    } else if(currentRole==='owner'){
+      btn.classList.remove('hidden');
+      btn.textContent='🚚 На линии';
+    }
+    updateVehiclesStrip();
+  }
+
+  const _enterApp=enterApp;
+  window.enterApp=function(){ _enterApp(); vehAfterLogin(); };
+  const _connectFB=connectFirebase;
+  window.connectFirebase=function(silent){
+    _connectFB(silent);
+    if(fbRef&&fbConnected){
+      fbRef.child('vehicles').on('value',function(s){
+        vehAll=s.val()||{};
+        const m=document.getElementById('ownerVehiclesModal');
+        if(currentRole==='owner'&&m&&!m.classList.contains('hidden')) renderVehiclesModal();
+        updateVehiclesStrip();
+      });
+      queueFlush();
+    }
+  };
+
+  document.getElementById('vehiclesBtn').addEventListener('click',function(){
+    if(currentRole==='owner') openOwnerModal();
+    else if(currentRole==='carrier') openVehModal();
+  });
+  document.getElementById('vehicleSaveBtn').addEventListener('click',saveVehicle);
+  document.getElementById('vehCloseBtn').addEventListener('click',closeVehModal);
+  document.getElementById('vehicleInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); saveVehicle(); } });
+  document.getElementById('vehiclesCloseBtn').addEventListener('click',closeOwnerModal);
+  document.getElementById('ownerVehAddBtn').addEventListener('click',ownerAddVehicle);
+  document.getElementById('ownerVehInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ownerAddVehicle(); } });
+  ['vehicleModal','ownerVehiclesModal'].forEach(function(id){
+    document.getElementById(id).addEventListener('click',function(e){
+      if(e.target.id!==id) return;
+      if(id==='vehicleModal') closeVehModal(); else closeOwnerModal();
+    });
+  });
+  document.getElementById('logoutBtn').addEventListener('click',function(){
+    closeVehModal(); closeOwnerModal();
+    document.getElementById('vehiclesBtn').classList.add('hidden');
+    const strip=document.getElementById('vehiclesStrip');
+    if(strip) strip.classList.add('hidden');
+  });
+})();
+</script>
+
+<script>
+/* Самосвал: «драйв» на добавлении, «высыпание груза» на изменении */
 (function(){
   function playTruck(mode, btn){
     const ov=document.getElementById('truckAnim');
@@ -600,7 +2057,6 @@ document.getElementById('ownerVehInput').addEventListener('keydown',function(e){
     const w = Math.max(r.width,220);
     if(left + w > window.innerWidth - 8) left = window.innerWidth - 8 - w;
     if(left < 8) left = 8;
-    /* зона анимации над кнопкой */
     const h = 64;
     let top = r.top - h - 4;
     if(top < 4) top = r.bottom + 4;
@@ -638,92 +2094,9 @@ document.getElementById('ownerVehInput').addEventListener('keydown',function(e){
     if(isEditBtn(b)) playTruck('dump', b);
   }, true);
 })();
-
-/* --- Стартовый экран Контроля: схема потоков за вчерашний день --- */
-const PALETTE=['#fbbf24','#10b981','#3b82f6','#ef4444','#a78bfa','#f472b6','#22d3ee','#fb923c','#4ade80','#f87171'];
-
-function yesterdayStr(){
-  const d=new Date(); d.setDate(d.getDate()-1);
-  const p=function(n){return String(n).padStart(2,'0')};
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
-}
-
-function showControlStart(){
-  showScreen('__none__'); /* спрятать остальные экраны */
-  document.getElementById('controlStartPage').classList.remove('hidden');
-  renderFlow();
-}
-
-function renderFlow(){
-  const matsCol=document.getElementById('materialsCol');
-  const custCol=document.getElementById('customersCol');
-  const legend=document.getElementById('carriersLegend');
-  const boxes=document.getElementById('movingBoxes');
-  const container=document.getElementById('flowContainer');
-  matsCol.innerHTML=''; custCol.innerHTML=''; legend.innerHTML=''; boxes.innerHTML='';
-
-  /* Читаем записи ОДИН раз и фильтруем локально — без лишних запросов */
-  db.ref('entries').once('value').then(function(snap){
-    const yd=yesterdayStr();
-    const materials={}, customers={}, carriers={};
-    snap.forEach(function(ch){
-      const e=ch.val()||{};
-      if(e.date!==yd) return;
-      const m=e.material, cu=e.customer, car=e.carrier;
-      if(m) materials[m]=true;
-      if(cu) customers[cu]=true;
-      if(car){ carriers[car]=carriers[car]||{name:car,trips:0}; carriers[car].trips++; }
-    });
-
-    const mats=Object.keys(materials), custs=Object.keys(customers), cars=Object.values(carriers);
-
-    if(!mats.length && !custs.length && !cars.length){
-      container.innerHTML='<div class="no-data-note">Нет данных за вчерашний день ('+yd+')</div>';
-      return;
-    }
-
-    /* Круги по материалам */
-    mats.forEach(function(m){
-      const c=document.createElement('div');
-      c.className='neon-circle';
-      c.innerHTML='<span class="shape-label">'+esc(m)+'</span>';
-      matsCol.appendChild(c);
-    });
-
-    /* Квадраты по заказчикам */
-    custs.forEach(function(cu){
-      const s=document.createElement('div');
-      s.className='neon-square';
-      s.innerHTML='<span class="shape-label">'+esc(cu)+'</span>';
-      custCol.appendChild(s);
-    });
-
-    /* Прямоугольники и легенда по перевозчикам */
-    cars.forEach(function(car,idx){
-      const color=PALETTE[idx%PALETTE.length];
-
-      const item=document.createElement('div');
-      item.className='carrier-item';
-      item.style.color='#cbd5e1';
-      item.innerHTML='<span class="carrier-color-box" style="background:'+color+';box-shadow:0 0 6px '+color+'"></span>'
-        +'<span>'+esc(car.name)+' — '+car.trips+' р.</span>';
-      legend.appendChild(item);
-
-      const box=document.createElement('div');
-      box.className='box-carrier';
-      box.style.background=color;
-      box.style.top=(10+idx*26)+'px';           /* каждый на своей «полосе» */
-      box.style.animationDelay=(-idx*2.2)+'s';  /* рассинхрон движения */
-      boxes.appendChild(box);
-    });
-  }).catch(function(err){
-    console.error('Ошибка загрузки данных за вчера:',err);
-  });
-}
-
-/* Кнопки стартового экрана Контроля */
-document.getElementById('controlViewBtn').addEventListener('click',function(){showScreen('listScreen');});
-document.getElementById('controlTaxesBtn').addEventListener('click',function(){showScreen('taxesScreen');});
 </script>
+
+<div id="truckAnim" class="hidden"></div>
+
 </body>
 </html>
