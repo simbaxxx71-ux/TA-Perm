@@ -2097,6 +2097,210 @@ window.normDate=normDate;
 </script>
 
 <div id="truckAnim" class="hidden"></div>
+<!-- ===== БЛОК: КИБЕРПАНК-ТЕРМИНАЛ ===== -->
+<div id="cyberUI" class="cyber-root">
+
+  <!-- Фоновая схема (линии, чипы) -->
+  <div class="cyber-bg"></div>
+
+  <!-- Рамка с уголками -->
+  <div class="cyber-frame">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+
+    <!-- Шапка -->
+    <div class="cyber-head">
+      <span class="head-title">SYSTEM</span>
+      <span class="head-serial">ID :: 07.339</span>
+    </div>
+
+    <!-- Сетка панелей -->
+    <div class="cyber-grid">
+
+      <!-- Панель 1: график -->
+      <div class="panel">
+        <div class="panel-tag">CHANNEL</div>
+        <svg class="spark" viewBox="0 0 160 60" preserveAspectRatio="none">
+          <polyline points="0,50 15,42 30,46 45,30 60,34 75,20 90,26 105,14 120,22 135,10 160,16"
+            fill="none" stroke="#f0f" stroke-width="2"/>
+          <polyline points="0,55 15,50 30,52 45,44 60,47 75,38 90,42 105,32 120,38 135,30 160,34"
+            fill="none" stroke="#0ff" stroke-width="1" opacity=".6"/>
+        </svg>
+        <div class="panel-foot">SYNC OK</div>
+      </div>
+
+      <!-- Панель 2: терминал -->
+      <div class="panel">
+        <div class="panel-tag">STATUS</div>
+        <div class="term">
+          <p><b>1</b> system : online</p>
+          <p><b>2</b> process : mainframe()</p>
+          <p class="c-cyan"><b>3</b> client : connected</p>
+          <p><b>4</b> kernel : usable</p>
+          <p class="c-pink"><b>5</b> system : granted</p>
+          <p><b>6</b> table : platform</p>
+          <p><b>7</b> node : allow</p>
+          <p class="c-cyan"><b>8</b> bukin : ok</p>
+          <p><b>9</b> [data_holder]</p>
+          <p><b>10</b> invove(data(), tab)</p>
+        </div>
+        <div class="panel-foot">:: FULL</div>
+      </div>
+
+      <!-- Панель 3: журнал -->
+      <div class="panel wide">
+        <div class="panel-tag">CONTROL</div>
+        <div class="term">
+          <p><b>21</b> user:ui-roin_diagnostics</p>
+          <p><b>22</b> <span class="c-pink">watt:delta : possible</span></p>
+          <p><b>23</b> watt:delta : charging</p>
+          <p><b>24</b> <span class="c-cyan">node:connection setting : verify ports)</span></p>
+          <p><b>25</b> <span class="c-pink">isolation:st onss</span></p>
+          <p><b>26</b> usb:inches : store : ports</p>
+          <p><b>27</b> interface : none isolation : inflict</p>
+          <p><b>28</b> usb:out-charge : sodium-von: interface : []</p>
+        </div>
+        <div class="panel-foot">:: DIAG OK</div>
+      </div>
+
+      <!-- Панель 4: узлы -->
+      <div class="panel">
+        <div class="panel-tag">BROADCAST</div>
+        <div class="term">
+          <p><b>1</b> disp</p>
+          <p><b>2</b> user_update_init()</p>
+          <p><b>3</b> userr() : username</p>
+          <p class="c-pink"><b>4</b> char() : 1() % 2</p>
+          <p><b>5</b> char() : 000</p>
+          <p class="c-cyan"><b>6</b> char() : [b</p>
+          <p><b>7</b> line expand</p>
+          <p><b>8</b> time : expand</p>
+          <p class="c-pink"><b>9</b> search : com_yth</p>
+          <p><b>10</b> pixel : extend</p>
+        </div>
+        <div class="panel-foot">:: SEND</div>
+      </div>
+    </div>
+
+    <!-- Нижняя панель с иконками -->
+    <div class="cyber-foot">
+      <span class="dot c-cyan"></span><span class="dot c-pink"></span>
+      <div class="foot-brands">◈ YOUR LOGO</div>
+      <span class="dot c-pink"></span><span class="dot c-cyan"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+.cyber-root{
+  --neon-pink:#f0f; --neon-blue:#0ff; --neon-purple:#a855f7;
+  position:relative; min-height:100vh; overflow:hidden;
+  background:#050014;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px; box-sizing:border-box;
+  font-family:'Courier New',monospace;
+}
+.cyber-root *{box-sizing:border-box}
+
+/* Фоновая сеть линий */
+.cyber-bg{
+  position:absolute; inset:0; opacity:.5;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,255,255,.06) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(0deg, rgba(240,0,255,.06) 0 1px, transparent 1px 60px);
+}
+.cyber-bg::before{
+  content:''; position:absolute; left:8%; top:0; bottom:0; width:14px;
+  background:linear-gradient(180deg,transparent,#0ff 20%,#0ff 80%,transparent);
+  box-shadow:0 0 24px #0ff; opacity:.5;
+}
+.cyber-bg::after{
+  content:''; position:absolute; right:8%; top:0; bottom:0; width:14px;
+  background:linear-gradient(180deg,transparent,#f0f 20%,#f0f 80%,transparent);
+  box-shadow:0 0 24px #f0f; opacity:.5;
+}
+
+/* Рамка */
+.cyber-frame{
+  position:relative; width:100%; max-width:860px;
+  border:3px solid rgba(240,0,255,.9); border-radius:14px;
+  background:rgba(20,0,40,.55);
+  box-shadow:0 0 22px rgba(240,0,255,.7), inset 0 0 30px rgba(0,255,255,.12);
+  padding:14px;
+  animation:framePulse 3s ease-in-out infinite;
+}
+@keyframes framePulse{
+  0%,100%{box-shadow:0 0 18px rgba(240,0,255,.6), inset 0 0 30px rgba(0,255,255,.1)}
+  50%{box-shadow:0 0 34px rgba(240,0,255,.95), inset 0 0 40px rgba(0,255,255,.2)}
+}
+.corner{position:absolute; width:26px; height:26px; border:3px solid var(--neon-blue); filter:drop-shadow(0 0 6px var(--neon-blue))}
+.corner.tl{top:-6px;left:-6px;border-right:none;border-bottom:none;border-radius:8px 0 0 0}
+.corner.tr{top:-6px;right:-6px;border-left:none;border-bottom:none;border-radius:0 8px 0 0}
+.corner.bl{bottom:-6px;left:-6px;border-right:none;border-top:none;border-radius:0 0 0 8px}
+.corner.br{bottom:-6px;right:-6px;border-left:none;border-top:none;border-radius:0 0 8px 0}
+
+/* Шапка */
+.cyber-head{
+  display:flex; justify-content:space-between; align-items:center;
+  border:2px solid rgba(240,0,255,.7); border-radius:8px;
+  padding:8px 12px; margin-bottom:12px;
+  color:#f9a8ff; letter-spacing:2px; font-weight:bold;
+  text-shadow:0 0 8px var(--neon-pink);
+  background:rgba(40,0,70,.4);
+}
+.head-serial{color:var(--neon-blue); text-shadow:0 0 8px var(--neon-blue)}
+
+/* Сетка панелей */
+.cyber-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.panel{
+  border:2px solid rgba(168,85,247,.8); border-radius:10px;
+  background:rgba(50,0,90,.45);
+  box-shadow:0 0 14px rgba(168,85,247,.4);
+  padding:10px; position:relative; overflow:hidden;
+}
+.panel.wide{grid-column:span 2}
+.panel::after{ /* сканлайн */
+  content:''; position:absolute; left:0; right:0; height:26%;
+  background:linear-gradient(180deg,transparent,rgba(0,255,255,.08),transparent);
+  animation:scan 4.5s linear infinite; pointer-events:none;
+}
+@keyframes scan{0%{top:-30%}100%{top:110%}}
+
+.panel-tag{
+  display:inline-block; color:#fff; background:var(--neon-purple);
+  padding:2px 10px; border-radius:4px; font-size:12px; letter-spacing:2px;
+  box-shadow:0 0 10px var(--neon-purple); margin-bottom:8px;
+}
+.term{font-size:12px; line-height:1.65; color:#d8b4fe; min-height:150px}
+.term b{color:var(--neon-blue); font-weight:normal; margin-right:6px}
+.c-pink{color:#f9a8ff; text-shadow:0 0 6px rgba(240,0,255,.6)}
+.c-cyan{color:#a5f3fc; text-shadow:0 0 6px rgba(0,255,255,.6)}
+.panel-foot{
+  margin-top:8px; text-align:right; font-size:11px;
+  color:var(--neon-blue); letter-spacing:1px; text-shadow:0 0 6px var(--neon-blue);
+}
+.spark{width:100%; height:80px; display:block}
+
+/* Нижняя панель */
+.cyber-foot{
+  margin-top:12px; display:flex; align-items:center; justify-content:center; gap:16px;
+  border:2px solid rgba(240,0,255,.7); border-radius:8px;
+  padding:10px; background:rgba(40,0,70,.4);
+}
+.dot{width:14px; height:14px; border-radius:3px; display:inline-block}
+.dot.c-cyan{background:var(--neon-blue); box-shadow:0 0 8px var(--neon-blue); animation:blink 1.6s infinite}
+.dot.c-pink{background:var(--neon-pink); box-shadow:0 0 8px var(--neon-pink); animation:blink 1.6s .8s infinite}
+@keyframes blink{50%{opacity:.35}}
+.foot-brands{color:#f9a8ff; letter-spacing:3px; font-size:13px; text-shadow:0 0 8px var(--neon-pink)}
+
+/* Мобильная версия */
+@media (max-width:640px){
+  .cyber-grid{grid-template-columns:1fr}
+  .panel.wide{grid-column:span 1}
+  .cyber-bg::before,.cyber-bg::after{width:6px;opacity:.35}
+}
+</style>
+<!-- ===== КОНЕЦ БЛОКА ===== -->
 
 </body>
 </html>
