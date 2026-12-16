@@ -2405,7 +2405,7 @@ window.normDate=normDate;
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
-<!-- ===== БЛОК: TRANSAUTO МЕНЮ + ПОЛНОЭКРАННЫЙ РЕЖИМ + АВТООТКРЫТИЕ ===== -->
+<!-- ===== БЛОК: TRANSAUTO — МЕНЮ, АВТООТКРЫТИЕ, УМНЫЙ ПОИСК БАЗЫ ===== -->
 <script>
 (function(){
   if(window.__taOverlayInit) return;
@@ -2414,14 +2414,13 @@ window.normDate=normDate;
   var panel = document.getElementById('taPanel');
   if(!panel) return;
 
-  /* 1. Панель — полноэкранный слой ПОВЕРХ обычного экрана «Просмотр» */
-  var fixStyle = document.createElement('style');
-  fixStyle.textContent =
-    '#taPanel{position:fixed;inset:0;z-index:450;overflow:auto}' +
-    '#taPanel .ta-frame{margin:20px auto}';
-  document.head.appendChild(fixStyle);
+  /* Панель — полноэкранный слой поверх экрана «Просмотр» */
+  var st = document.createElement('style');
+  st.textContent = '#taPanel{position:fixed;inset:0;z-index:450;overflow:auto}'
+    + '#taPanel .ta-frame{margin:20px auto}';
+  document.head.appendChild(st);
 
-  /* 2. Кнопка «В НАЧАЛО» в шапке панели */
+  /* Кнопка «В НАЧАЛО» в шапке */
   var head = panel.querySelector('.ta-head');
   var back = document.getElementById('taBackBtn');
   if(head && !back){
@@ -2432,12 +2431,10 @@ window.normDate=normDate;
       + 'border:2px solid #0ff;background:transparent;color:#a5f3fc;'
       + 'font-family:inherit;font-size:.8rem;letter-spacing:2px;cursor:pointer;'
       + 'text-shadow:0 0 8px #0ff;box-shadow:0 0 8px rgba(0,255,255,.5);';
-    back.onmouseover = function(){ back.style.background='rgba(0,255,255,.15)'; };
-    back.onmouseout  = function(){ back.style.background='transparent'; };
     head.appendChild(back);
   }
 
-  /* 3. Плавающая кнопка меню в правом нижнем углу */
+  /* Плавающая кнопка меню */
   var menuBtn = document.getElementById('taMenuBtn');
   if(!menuBtn){
     menuBtn = document.createElement('button');
@@ -2445,48 +2442,165 @@ window.normDate=normDate;
     menuBtn.textContent = '◈ TRANSAUTO';
     menuBtn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:500;'
       + 'padding:12px 20px;border-radius:10px;cursor:pointer;'
-      + 'font-family:\'Courier New\',monospace;font-weight:bold;letter-spacing:2px;font-size:.85rem;'
+      + 'font-family:\'Courier New\',monospace;font-weight:bold;letter-spacing:2px;'
       + 'color:#f9a8ff;background:rgba(40,0,70,.85);'
       + 'border:2px solid rgba(240,0,255,.9);'
       + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
-    menuBtn.onmouseover = function(){ menuBtn.style.background='rgba(90,0,150,.9)'; };
-    menuBtn.onmouseout  = function(){ menuBtn.style.background='rgba(40,0,70,.85)'; };
     document.body.appendChild(menuBtn);
   }
-
-  function showPanel(){
-    panel.classList.remove('hidden');
-    menuBtn.textContent = '✕ ЗАКРЫТЬ';
-  }
-  function hidePanel(){
-    panel.classList.add('hidden');
-    menuBtn.textContent = '◈ TRANSAUTO';
-  }
-
+  function showPanel(){ panel.classList.remove('hidden'); menuBtn.textContent='✕ ЗАКРЫТЬ'; }
+  function hidePanel(){ panel.classList.add('hidden'); menuBtn.textContent='◈ TRANSAUTO'; }
   menuBtn.addEventListener('click', function(){
     panel.classList.contains('hidden') ? showPanel() : hidePanel();
   });
   if(back) back.addEventListener('click', hidePanel);
 
-  /* 4. Автооткрытие при входе под ролью «Контроль» */
+  /* ===== АВТООТКРЫТИЕ ДЛЯ КОНТРОЛЯ ===== */
+  function isControlRole(){
+    var v;
+    if(window.currentRole === 'control' || window.currentRole === 'Контроль') return true;
+    var keys = ['role','currentRole','userRole','selectedRole','app_role','transauto_role'];
+    for(var i=0;i<keys.length;i++){
+      v = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+      if(v && (v.toLowerCase()==='control' || v.toLowerCase()==='контроль')) return true;
+    }
+    return false;
+  }
+  /* Клик по кнопке входа со словом «Контроль» — тоже считаем входом */
+  document.addEventListener('click', function(e){
+    var t = (e.target.textContent || '').trim();
+    if(t.indexOf('Контроль') >= 0 && t.length < 30 && panel.classList.contains('hidden')){
+      setTimeout(showPanel, 300); /* даём приложению переключить экран */
+    }
+  }, true);
+  /* Плюс проверка раз в полсекунды */
   var opened = false;
   var timer = setInterval(function(){
-    var isControl = false;
-
-    if(typeof window.currentRole !== 'undefined' && window.currentRole === 'control'){
-      isControl = true;
-    }
-    if(!isControl){
-      var saved = localStorage.getItem('role') || localStorage.getItem('currentRole');
-      if(saved === 'control') isControl = true;
-    }
-
-    if(isControl && !opened){
-      opened = true;
-      clearInterval(timer);
-      showPanel(); /* экран «Просмотр» остаётся под панелью нетронутым */
+    if(isControlRole() && !opened){
+      opened = true; clearInterval(timer); showPanel();
     }
   }, 500);
+
+  /* ===== УМНЫЙ ПОИСК БАЗЫ И ДАННЫХ ЗА ВЧЕРА ===== */
+  var PALETTE=['#fbbf24','#10b981','#3b82f6','#ef4444','#a78bfa',
+               '#f472b6','#22d3ee','#fb923c','#4ade80','#f87171'];
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+  function pad(n){return String(n).padStart(2,'0');}
+  function yesterday(){
+    var d=new Date(); d.setDate(d.getDate()-1);
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  }
+  function normDate(v){
+    if(!v) return '';
+    v = String(v).trim();
+    var m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);      /* 15.12.2026 */
+    if(m) return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
+    m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);            /* 2026-12-15 */
+    if(m) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+    if(/^\d{10,13}$/.test(v)){                              /* timestamp */
+      var n=parseInt(v,10); if(v.length===10) n*=1000;
+      var d=new Date(n);
+      return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    }
+    return v.slice(0,10);
+  }
+
+  function findDb(){
+    var names=['db','database','dbRef','firebaseDB','DB'];
+    for(var i=0;i<names.length;i++){
+      try{ if(window[names[i]] && typeof window[names[i]].ref==='function')
+        return window[names[i]]; }catch(e){}
+    }
+    try{ if(typeof firebase!=='undefined' && firebase.database) return firebase.database(); }catch(e){}
+    return null;
+  }
+
+  function render(data){
+    var flow=document.getElementById('taFlow');
+    var legend=document.getElementById('taLegend');
+    var status=document.getElementById('taStatus');
+    if(!data.rows.length){
+      flow.innerHTML='<div class="ta-note">Нет данных за вчерашний день</div>';
+      if(status) status.textContent='NO DATA';
+      return;
+    }
+    var carrierColor={};
+    data.carriers.forEach(function(n,i){ carrierColor[n]=PALETTE[i%PALETTE.length]; });
+    flow.innerHTML=data.rows.map(function(r){
+      var boxes=r.carriers.map(function(cn,idx){
+        var col=carrierColor[cn]||'#22d3ee';
+        return '<span class="ta-box" style="background:'+col+';color:'+col+';'
+          +'top:'+(-20+idx*22)+'px;margin-top:0;animation-delay:'+(-idx*2.4)+'s"></span>';
+      }).join('');
+      return '<div class="ta-row">'
+        +'<div class="ta-node ta-cust"><span class="ta-node-label">'+esc(r.customer)+'</span></div>'
+        +'<div class="ta-lane">'+boxes+'</div>'
+        +'<div class="ta-node ta-mat"><span class="ta-node-label">'+esc(r.material)+'</span></div>'
+        +'</div>';
+    }).join('');
+    legend.innerHTML=data.carriers.map(function(n){
+      var col=carrierColor[n];
+      return '<span class="ta-leg-item">'
+        +'<span class="ta-leg-box" style="background:'+col+';color:'+col+'"></span>'
+        +esc(n)+' — '+(data.trips[n]||0)+' р.</span>';
+    }).join('');
+    if(status) status.textContent='SYNC OK :: '+data.rows.length;
+  }
+
+  function loadData(){
+    var flow=document.getElementById('taFlow');
+    var status=document.getElementById('taStatus');
+    var database=findDb();
+    if(!database){
+      if(flow) flow.innerHTML='<div class="ta-note">База данных не найдена — см. консоль (F12)</div>';
+      console.log('[TRANSAUTO] Не нашёл объект базы. Проверьте имена: db, database, dbRef, firebase.database()');
+      return;
+    }
+    /* Читаем всю ветку без orderBy — так не нужна индексация */
+    var paths=['entries','records','zapisi','transauto'];
+    var yd=yesterday();
+    var done=false;
+
+    function tryPath(pi){
+      if(done) return;
+      database.ref(paths[pi]).once('value').then(function(snap){
+        if(done) return;
+        var rowsMap={}, carriersMap={}, total=0;
+        snap.forEach(function(ch){
+          var e=ch.val()||{};
+          if(normDate(e.date)!==yd) return;
+          total++;
+          var m=e.material||e.materialName||'', cu=e.customer||e.client||'', car=e.carrier||e.carrierName||'';
+          if(!cu && !m) return;
+          var key=cu+'||'+m;
+          if(!rowsMap[key]) rowsMap[key]={customer:cu||'—',material:m||'—',carriers:[]};
+          if(car){
+            carriersMap[car]=(carriersMap[car]||0)+1;
+            if(rowsMap[key].carriers.indexOf(car)<0) rowsMap[key].carriers.push(car);
+          }
+        });
+        var rows=Object.values(rowsMap);
+        if(rows.length || pi===paths.length-1){
+          done=true;
+          render({rows:rows, carriers:Object.keys(carriersMap), trips:carriersMap});
+        } else {
+          tryPath(pi+1); /* ветка пустая — пробуем следующую */
+        }
+      }).catch(function(err){
+        console.error('[TRANSAUTO] Ошибка чтения:',err);
+        if(!done){ done=true;
+          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения базы — см. консоль</div>';
+        }
+      });
+    }
+    tryPath(0);
+  }
+
+  /* Грузим данные заранее — чтобы при открытии панели всё уже было готово */
+  setTimeout(loadData, 1200);
 })();
 </script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
