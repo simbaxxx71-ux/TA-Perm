@@ -2097,209 +2097,366 @@ window.normDate=normDate;
 </script>
 
 <div id="truckAnim" class="hidden"></div>
-<!-- ===== БЛОК: КИБЕРПАНК-ТЕРМИНАЛ ===== -->
-<div id="cyberUI" class="cyber-root">
+<!-- ===== БЛОК: TRANSAUTO — СХЕМА ЗА ВЧЕРАШНИЙ ДЕНЬ ===== -->
+<div id="taPanel" class="ta-root hidden">
 
-  <!-- Фоновая схема (линии, чипы) -->
-  <div class="cyber-bg"></div>
+  <div class="ta-bg"></div>
 
-  <!-- Рамка с уголками -->
-  <div class="cyber-frame">
-    <span class="corner tl"></span><span class="corner tr"></span>
-    <span class="corner bl"></span><span class="corner br"></span>
+  <div class="ta-frame">
+    <span class="ta-corner tl"></span><span class="ta-corner tr"></span>
+    <span class="ta-corner bl"></span><span class="ta-corner br"></span>
 
-    <!-- Шапка -->
-    <div class="cyber-head">
-      <span class="head-title">SYSTEM</span>
-      <span class="head-serial">ID :: 07.339</span>
+    <!-- Шапка: TRANSAUTO слева, дата справа -->
+    <div class="ta-head">
+      <span class="ta-brand">TRANSAUTO</span>
+      <span class="ta-date" id="taDate"></span>
     </div>
 
-    <!-- Сетка панелей -->
-    <div class="cyber-grid">
-
-      <!-- Панель 1: график -->
-      <div class="panel">
-        <div class="panel-tag">CHANNEL</div>
-        <svg class="spark" viewBox="0 0 160 60" preserveAspectRatio="none">
-          <polyline points="0,50 15,42 30,46 45,30 60,34 75,20 90,26 105,14 120,22 135,10 160,16"
-            fill="none" stroke="#f0f" stroke-width="2"/>
-          <polyline points="0,55 15,50 30,52 45,44 60,47 75,38 90,42 105,32 120,38 135,30 160,34"
-            fill="none" stroke="#0ff" stroke-width="1" opacity=".6"/>
-        </svg>
-        <div class="panel-foot">SYNC OK</div>
-      </div>
-
-      <!-- Панель 2: терминал -->
-      <div class="panel">
-        <div class="panel-tag">STATUS</div>
-        <div class="term">
-          <p><b>1</b> system : online</p>
-          <p><b>2</b> process : mainframe()</p>
-          <p class="c-cyan"><b>3</b> client : connected</p>
-          <p><b>4</b> kernel : usable</p>
-          <p class="c-pink"><b>5</b> system : granted</p>
-          <p><b>6</b> table : platform</p>
-          <p><b>7</b> node : allow</p>
-          <p class="c-cyan"><b>8</b> bukin : ok</p>
-          <p><b>9</b> [data_holder]</p>
-          <p><b>10</b> invove(data(), tab)</p>
-        </div>
-        <div class="panel-foot">:: FULL</div>
-      </div>
-
-      <!-- Панель 3: журнал -->
-      <div class="panel wide">
-        <div class="panel-tag">CONTROL</div>
-        <div class="term">
-          <p><b>21</b> user:ui-roin_diagnostics</p>
-          <p><b>22</b> <span class="c-pink">watt:delta : possible</span></p>
-          <p><b>23</b> watt:delta : charging</p>
-          <p><b>24</b> <span class="c-cyan">node:connection setting : verify ports)</span></p>
-          <p><b>25</b> <span class="c-pink">isolation:st onss</span></p>
-          <p><b>26</b> usb:inches : store : ports</p>
-          <p><b>27</b> interface : none isolation : inflict</p>
-          <p><b>28</b> usb:out-charge : sodium-von: interface : []</p>
-        </div>
-        <div class="panel-foot">:: DIAG OK</div>
-      </div>
-
-      <!-- Панель 4: узлы -->
-      <div class="panel">
-        <div class="panel-tag">BROADCAST</div>
-        <div class="term">
-          <p><b>1</b> disp</p>
-          <p><b>2</b> user_update_init()</p>
-          <p><b>3</b> userr() : username</p>
-          <p class="c-pink"><b>4</b> char() : 1() % 2</p>
-          <p><b>5</b> char() : 000</p>
-          <p class="c-cyan"><b>6</b> char() : [b</p>
-          <p><b>7</b> line expand</p>
-          <p><b>8</b> time : expand</p>
-          <p class="c-pink"><b>9</b> search : com_yth</p>
-          <p><b>10</b> pixel : extend</p>
-        </div>
-        <div class="panel-foot">:: SEND</div>
-      </div>
+    <!-- Схема потоков (заполняется скриптом) -->
+    <div id="taFlow" class="ta-flow">
+      <div class="ta-loading">ПОДКЛЮЧЕНИЕ К БАЗЕ...</div>
     </div>
 
-    <!-- Нижняя панель с иконками -->
-    <div class="cyber-foot">
-      <span class="dot c-cyan"></span><span class="dot c-pink"></span>
-      <div class="foot-brands">◈ YOUR LOGO</div>
-      <span class="dot c-pink"></span><span class="dot c-cyan"></span>
+    <!-- Легенда перевозчиков -->
+    <div id="taLegend" class="ta-legend"></div>
+
+    <!-- Нижняя строка -->
+    <div class="ta-foot">
+      <span class="ta-dot c-cyan"></span>
+      <span class="ta-status" id="taStatus">SYNC...</span>
+      <span class="ta-dot c-pink"></span>
     </div>
   </div>
 </div>
 
 <style>
-.cyber-root{
-  --neon-pink:#f0f; --neon-blue:#0ff; --neon-purple:#a855f7;
+.ta-root{
   position:relative; min-height:100vh; overflow:hidden;
-  background:#050014;
-  display:flex; align-items:center; justify-content:center;
-  padding:24px; box-sizing:border-box;
+  background:#050014; display:flex; align-items:center; justify-content:center;
+  padding:16px; box-sizing:border-box;
   font-family:'Courier New',monospace;
 }
-.cyber-root *{box-sizing:border-box}
+.ta-root *{box-sizing:border-box}
+.ta-root.hidden{display:none}
 
-/* Фоновая сеть линий */
-.cyber-bg{
+/* Фоновая сеть */
+.ta-bg{
   position:absolute; inset:0; opacity:.5;
   background:
     repeating-linear-gradient(90deg, rgba(0,255,255,.06) 0 1px, transparent 1px 60px),
     repeating-linear-gradient(0deg, rgba(240,0,255,.06) 0 1px, transparent 1px 60px);
 }
-.cyber-bg::before{
-  content:''; position:absolute; left:8%; top:0; bottom:0; width:14px;
+.ta-bg::before{
+  content:''; position:absolute; left:6%; top:0; bottom:0; width:10px;
   background:linear-gradient(180deg,transparent,#0ff 20%,#0ff 80%,transparent);
   box-shadow:0 0 24px #0ff; opacity:.5;
 }
-.cyber-bg::after{
-  content:''; position:absolute; right:8%; top:0; bottom:0; width:14px;
+.ta-bg::after{
+  content:''; position:absolute; right:6%; top:0; bottom:0; width:10px;
   background:linear-gradient(180deg,transparent,#f0f 20%,#f0f 80%,transparent);
   box-shadow:0 0 24px #f0f; opacity:.5;
 }
 
 /* Рамка */
-.cyber-frame{
-  position:relative; width:100%; max-width:860px;
+.ta-frame{
+  position:relative; width:100%; max-width:820px;
   border:3px solid rgba(240,0,255,.9); border-radius:14px;
   background:rgba(20,0,40,.55);
   box-shadow:0 0 22px rgba(240,0,255,.7), inset 0 0 30px rgba(0,255,255,.12);
   padding:14px;
-  animation:framePulse 3s ease-in-out infinite;
+  animation:taPulse 3s ease-in-out infinite;
 }
-@keyframes framePulse{
+@keyframes taPulse{
   0%,100%{box-shadow:0 0 18px rgba(240,0,255,.6), inset 0 0 30px rgba(0,255,255,.1)}
   50%{box-shadow:0 0 34px rgba(240,0,255,.95), inset 0 0 40px rgba(0,255,255,.2)}
 }
-.corner{position:absolute; width:26px; height:26px; border:3px solid var(--neon-blue); filter:drop-shadow(0 0 6px var(--neon-blue))}
-.corner.tl{top:-6px;left:-6px;border-right:none;border-bottom:none;border-radius:8px 0 0 0}
-.corner.tr{top:-6px;right:-6px;border-left:none;border-bottom:none;border-radius:0 8px 0 0}
-.corner.bl{bottom:-6px;left:-6px;border-right:none;border-top:none;border-radius:0 0 0 8px}
-.corner.br{bottom:-6px;right:-6px;border-left:none;border-top:none;border-radius:0 0 8px 0}
+.ta-corner{position:absolute; width:26px; height:26px; border:3px solid #0ff; filter:drop-shadow(0 0 6px #0ff)}
+.ta-corner.tl{top:-6px;left:-6px;border-right:none;border-bottom:none;border-radius:8px 0 0 0}
+.ta-corner.tr{top:-6px;right:-6px;border-left:none;border-bottom:none;border-radius:0 8px 0 0}
+.ta-corner.bl{bottom:-6px;left:-6px;border-right:none;border-top:none;border-radius:0 0 0 8px}
+.ta-corner.br{bottom:-6px;right:-6px;border-left:none;border-top:none;border-radius:0 0 8px 0}
 
 /* Шапка */
-.cyber-head{
+.ta-head{
   display:flex; justify-content:space-between; align-items:center;
   border:2px solid rgba(240,0,255,.7); border-radius:8px;
-  padding:8px 12px; margin-bottom:12px;
-  color:#f9a8ff; letter-spacing:2px; font-weight:bold;
-  text-shadow:0 0 8px var(--neon-pink);
+  padding:10px 14px; margin-bottom:14px;
   background:rgba(40,0,70,.4);
 }
-.head-serial{color:var(--neon-blue); text-shadow:0 0 8px var(--neon-blue)}
+.ta-brand{
+  color:#f9a8ff; font-weight:bold; font-size:1.15rem; letter-spacing:4px;
+  text-shadow:0 0 10px #f0f, 0 0 22px rgba(240,0,255,.6);
+}
+.ta-date{
+  color:#a5f3fc; font-size:.95rem; letter-spacing:2px;
+  text-shadow:0 0 8px #0ff;
+}
 
-/* Сетка панелей */
-.cyber-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-.panel{
-  border:2px solid rgba(168,85,247,.8); border-radius:10px;
-  background:rgba(50,0,90,.45);
-  box-shadow:0 0 14px rgba(168,85,247,.4);
-  padding:10px; position:relative; overflow:hidden;
-}
-.panel.wide{grid-column:span 2}
-.panel::after{ /* сканлайн */
-  content:''; position:absolute; left:0; right:0; height:26%;
-  background:linear-gradient(180deg,transparent,rgba(0,255,255,.08),transparent);
-  animation:scan 4.5s linear infinite; pointer-events:none;
-}
-@keyframes scan{0%{top:-30%}100%{top:110%}}
+/* Схема */
+.ta-flow{display:flex; flex-direction:column; gap:6px; min-height:180px}
+.ta-loading{color:#d8b4fe; text-align:center; padding:60px 0; letter-spacing:2px; text-shadow:0 0 8px rgba(240,0,255,.6)}
+.ta-note{color:#94a3b8; text-align:center; padding:50px 0; font-size:.9rem; letter-spacing:1px}
 
-.panel-tag{
-  display:inline-block; color:#fff; background:var(--neon-purple);
-  padding:2px 10px; border-radius:4px; font-size:12px; letter-spacing:2px;
-  box-shadow:0 0 10px var(--neon-purple); margin-bottom:8px;
+/* Ряд: заказчик(слева, большой) — линия — материал(справа, меньше) */
+.ta-row{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; padding:6px 0;
+  border-bottom:1px dashed rgba(168,85,247,.35);
 }
-.term{font-size:12px; line-height:1.65; color:#d8b4fe; min-height:150px}
-.term b{color:var(--neon-blue); font-weight:normal; margin-right:6px}
-.c-pink{color:#f9a8ff; text-shadow:0 0 6px rgba(240,0,255,.6)}
-.c-cyan{color:#a5f3fc; text-shadow:0 0 6px rgba(0,255,255,.6)}
-.panel-foot{
-  margin-top:8px; text-align:right; font-size:11px;
-  color:var(--neon-blue); letter-spacing:1px; text-shadow:0 0 6px var(--neon-blue);
-}
-.spark{width:100%; height:80px; display:block}
+.ta-row:last-child{border-bottom:none}
 
-/* Нижняя панель */
-.cyber-foot{
-  margin-top:12px; display:flex; align-items:center; justify-content:center; gap:16px;
+.ta-node{
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; flex:none;
+  animation:taNodePulse 2.5s infinite ease-in-out;
+}
+.ta-cust{
+  min-width:120px; max-width:150px; min-height:120px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,240,180,.9) 0%, rgba(250,190,40,.85) 70%);
+  border:2px solid #fde047;
+  box-shadow:0 0 18px #f59e0b, 0 0 42px rgba(245,158,11,.7), inset 0 0 20px rgba(255,255,255,.35);
+  padding:12px;
+}
+.ta-mat{
+  min-width:84px; max-width:104px; min-height:84px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,240,180,.85) 0%, rgba(245,158,11,.8) 70%);
+  border:2px solid #fbbf24;
+  box-shadow:0 0 14px #f59e0b, 0 0 30px rgba(245,158,11,.6), inset 0 0 14px rgba(255,255,255,.3);
+  padding:9px;
+}
+@keyframes taNodePulse{
+  0%,100%{transform:scale(1);filter:brightness(1)}
+  50%{transform:scale(1.04);filter:brightness(1.25)}
+}
+.ta-node-label{
+  color:#1c1004; font-weight:bold; font-size:.8rem; line-height:1.25;
+  word-break:break-word; text-shadow:0 0 4px rgba(255,255,255,.7);
+}
+
+/* Линия между кругами */
+.ta-lane{
+  position:relative; flex:1; height:44px; min-width:120px;
+}
+.ta-lane::before{
+  content:''; position:absolute; top:50%; left:0; right:0; height:2px;
+  transform:translateY(-50%);
+  background:repeating-linear-gradient(90deg,
+    rgba(168,85,247,.85) 0 10px, transparent 10px 22px);
+  filter:drop-shadow(0 0 4px rgba(168,85,247,.8));
+}
+.ta-box{
+  position:absolute; top:50%; margin-top:-8px;
+  width:30px; height:14px; border-radius:4px;
+  box-shadow:0 0 10px currentColor;
+  animation:taMove 8s linear infinite;
+}
+@keyframes taMove{
+  0%{left:-8%; opacity:0}
+  8%{opacity:1}
+  92%{opacity:1}
+  100%{left:99%; opacity:0}
+}
+
+/* Легенда */
+.ta-legend{
+  margin-top:12px; display:flex; gap:14px; flex-wrap:wrap; justify-content:center;
+}
+.ta-leg-item{
+  display:flex; align-items:center; gap:6px;
+  color:#e9d5ff; font-size:.8rem; white-space:nowrap;
+  text-shadow:0 0 6px rgba(168,85,247,.5);
+}
+.ta-leg-box{width:12px; height:12px; border-radius:3px; flex:none; box-shadow:0 0 6px currentColor}
+
+/* Низ */
+.ta-foot{
+  margin-top:12px; display:flex; align-items:center; justify-content:space-between;
   border:2px solid rgba(240,0,255,.7); border-radius:8px;
-  padding:10px; background:rgba(40,0,70,.4);
+  padding:8px 14px; background:rgba(40,0,70,.4);
 }
-.dot{width:14px; height:14px; border-radius:3px; display:inline-block}
-.dot.c-cyan{background:var(--neon-blue); box-shadow:0 0 8px var(--neon-blue); animation:blink 1.6s infinite}
-.dot.c-pink{background:var(--neon-pink); box-shadow:0 0 8px var(--neon-pink); animation:blink 1.6s .8s infinite}
-@keyframes blink{50%{opacity:.35}}
-.foot-brands{color:#f9a8ff; letter-spacing:3px; font-size:13px; text-shadow:0 0 8px var(--neon-pink)}
+.ta-status{color:#a5f3fc; font-size:.85rem; letter-spacing:2px; text-shadow:0 0 8px #0ff}
+.ta-dot{width:13px; height:13px; border-radius:3px}
+.ta-dot.c-cyan{background:#0ff; box-shadow:0 0 8px #0ff; animation:taBlink 1.6s infinite}
+.ta-dot.c-pink{background:#f0f; box-shadow:0 0 8px #f0f; animation:taBlink 1.6s .8s infinite}
+@keyframes taBlink{50%{opacity:.3}}
 
-/* Мобильная версия */
-@media (max-width:640px){
-  .cyber-grid{grid-template-columns:1fr}
-  .panel.wide{grid-column:span 1}
-  .cyber-bg::before,.cyber-bg::after{width:6px;opacity:.35}
+@media (max-width:560px){
+  .ta-cust{min-width:96px;min-height:96px}
+  .ta-mat{min-width:66px;min-height:66px}
+  .ta-node-label{font-size:.68rem}
 }
 </style>
+
+<script>
+/* TRANSAUTO: схема по данным за вчерашний день */
+(function(){
+  if(window.__taPanelInit) return;
+  window.__taPanelInit = true;
+
+  const PALETTE=['#fbbf24','#10b981','#3b82f6','#ef4444','#a78bfa',
+                 '#f472b6','#22d3ee','#fb923c','#4ade80','#f87171'];
+
+  /* Шапка: TRANSAUTO + сегодняшняя дата */
+  (function(){
+    const el=document.getElementById('taDate');
+    if(!el) return;
+    const d=new Date();
+    const p=n=>String(n).padStart(2,'0');
+    el.textContent=p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear();
+  })();
+
+  function yesterdayStr(){
+    const d=new Date(); d.setDate(d.getDate()-1);
+    const p=n=>String(n).padStart(2,'0');
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function render(data){
+    const flow=document.getElementById('taFlow');
+    const legend=document.getElementById('taLegend');
+    const status=document.getElementById('taStatus');
+    if(!flow) return;
+
+    if(!data.rows.length){
+      flow.innerHTML='<div class="ta-note">Нет данных за вчерашний день</div>';
+      legend.innerHTML='';
+      if(status) status.textContent='NO DATA';
+      return;
+    }
+
+    /* Цвет закрепляем за именем перевозчика */
+    const carrierColor={};
+    data.carriers.forEach(function(name,i){
+      carrierColor[name]=PALETTE[i%PALETTE.length];
+    });
+
+    /* Ряды: пары заказчик+материал, внутри — перевозчики этой пары */
+    flow.innerHTML=data.rows.map(function(r){
+      const boxes=r.carriers.map(function(carName,idx){
+        const col=carrierColor[carName]||'#22d3ee';
+        return '<span class="ta-box" style="background:'+col+';color:'+col+';'
+          +'top:'+(-20+idx*22)+'px;margin-top:0;'
+          +'animation-delay:'+(-idx*2.4)+'s"></span>';
+      }).join('');
+      return '<div class="ta-row">'
+        +'<div class="ta-node ta-cust"><span class="ta-node-label">'+esc(r.customer)+'</span></div>'
+        +'<div class="ta-lane">'+boxes+'</div>'
+        +'<div class="ta-node ta-mat"><span class="ta-node-label">'+esc(r.material)+'</span></div>'
+        +'</div>';
+    }).join('');
+
+    /* Легенда: цвет + имя перевозчика + рейсы за вчера */
+    legend.innerHTML=data.carriers.map(function(name){
+      const col=carrierColor[name];
+      const trips=data.trips[name]||0;
+      return '<span class="ta-leg-item">'
+        +'<span class="ta-leg-box" style="background:'+col+';color:'+col+'"></span>'
+        +esc(name)+' — '+trips+' р.</span>';
+    }).join('');
+
+    if(status) status.textContent='SYNC OK :: '+data.rows.length;
+  }
+
+  /* Читаем записи за вчера ОДИН раз */
+  const yd=yesterdayStr();
+  const flow=document.getElementById('taFlow');
+
+  if(typeof db==='undefined'){
+    /* Firebase не подключён в этом файле — блок всё равно покажет рамку */
+    if(flow) flow.innerHTML='<div class="ta-note">База данных не подключена</div>';
+    return;
+  }
+
+  /* >>> Замените 'entries' на ваш путь в базе, если он другой */
+  db.ref('entries').orderByChild('date').equalTo(yd).once('value')
+    .then(function(snap){
+      const rowsMap={}, carriersMap={};
+      snap.forEach(function(ch){
+        const e=ch.val()||{};
+        /* >>> Имена полей: material / customer / carrier — подставьте свои */
+        const m=e.material, cu=e.customer, car=e.carrier;
+        if(!cu && !m) return;
+        const key=cu+'||'+m;
+        if(!rowsMap[key]) rowsMap[key]={customer:cu||'—',material:m||'—',carriers:[]};
+        if(car){
+          carriersMap[car]=(carriersMap[car]||0)+1;
+          if(rowsMap[key].carriers.indexOf(car)<0) rowsMap[key].carriers.push(car);
+        }
+      });
+      const rows=Object.values(rowsMap);
+      render({
+        rows:rows,
+        carriers:Object.keys(carriersMap),
+        trips:carriersMap
+      });
+    })
+    .catch(function(err){
+      console.error('Ошибка загрузки данных за вчера:',err);
+      if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения базы</div>';
+    });
+})();
+</script>
+<!-- ===== КОНЕЦ БЛОКА ===== -->
+<!-- ===== БЛОК: ОТКРЫТИЕ ПАНЕЛИ TRANSAUTO ДЛЯ РОЛИ КОНТРОЛЬ ===== -->
+<script>
+(function(){
+  if(window.__taOpenerInit) return;
+  window.__taOpenerInit = true;
+
+  var panel    = document.getElementById('taPanel');
+  var startBtn = document.getElementById('controlViewBtn');
+  if(!panel) return;
+
+  /* Кнопку «В начало» добавляем в шапку панели */
+  var head = panel.querySelector('.ta-head');
+  if(head && !document.getElementById('taBackBtn')){
+    var back = document.createElement('button');
+    back.id = 'taBackBtn';
+    back.textContent = 'В НАЧАЛО';
+    back.style.cssText = 'margin-left:10px;padding:4px 12px;border-radius:6px;'
+      + 'border:2px solid #0ff;background:transparent;color:#a5f3fc;'
+      + 'font-family:inherit;font-size:.8rem;letter-spacing:2px;cursor:pointer;'
+      + 'text-shadow:0 0 8px #0ff;box-shadow:0 0 8px rgba(0,255,255,.5);';
+    back.onmouseover = function(){ back.style.background='rgba(0,255,255,.15)'; };
+    back.onmouseout  = function(){ back.style.background='transparent'; };
+    head.appendChild(back);
+
+    back.addEventListener('click', function(){
+      panel.classList.add('hidden');
+      var sp = document.getElementById('controlStartPage');
+      if(sp) sp.classList.remove('hidden');
+    });
+  }
+
+  /* Открытие панели по кнопке «Просмотр» */
+  if(startBtn){
+    startBtn.addEventListener('click', function(){
+      /* Скрываем стартовый экран Контроля, показываем панель */
+      var sp = document.getElementById('controlStartPage');
+      if(sp) sp.classList.add('hidden');
+      panel.classList.remove('hidden');
+    });
+  }
+
+  /* Автооткрытие при входе под ролью control (если такой механизм есть) */
+  document.addEventListener('click', function(){
+    if(window.currentRole === 'control' && panel.classList.contains('hidden')){
+      var sp = document.getElementById('controlStartPage');
+      if(sp && !sp.classList.contains('hidden')) return; /* ждём нажатия кнопки */
+      /* если стартовый экран уже скрыт — показываем панель */
+      if(!sp) panel.classList.remove('hidden');
+    }
+  }, true);
+})();
+</script>
 <!-- ===== КОНЕЦ БЛОКА ===== -->
 
 </body>
