@@ -2448,7 +2448,11 @@ window.normDate=normDate;
       + 'box-shadow:0 0 14px rgba(240,0,255,.7);text-shadow:0 0 8px #f0f;';
     document.body.appendChild(menuBtn);
   }
-  function showPanel(){ panel.classList.remove('hidden'); menuBtn.textContent='✕ ЗАКРЫТЬ'; }
+    function showPanel(){
+    panel.classList.remove('hidden');
+    menuBtn.textContent='✕ ЗАКРЫТЬ';
+    setTimeout(loadData, 200); /* перечитываем данные со страницы при каждом открытии */
+  }
   function hidePanel(){ panel.classList.add('hidden'); menuBtn.textContent='◈ TRANSAUTO'; }
   menuBtn.addEventListener('click', function(){
     panel.classList.contains('hidden') ? showPanel() : hidePanel();
@@ -2571,20 +2575,49 @@ window.normDate=normDate;
     if(status) status.textContent='SYNC OK :: '+data.rows.length;
   }
 
-     function loadData(){
+      function loadData(){
     var flow=document.getElementById('taFlow');
     var status=document.getElementById('taStatus');
+
+    /* === ШАГ 1. Читаем готовые данные со страницы «Просмотр» === */
+    var re=/^(.+?)\s+—\s+(.+?)\s+—\s+(.+?)\s+—\s+([\d\s.,]+)\s+—\s+([\d\s.,]+)\s*₽/;
+    var candidates=[];
+    document.querySelectorAll('div, li, p').forEach(function(el){
+      if(el.offsetParent===null) return;          /* скрытые не берём */
+      if(el.querySelector('div, li, p')) return;  /* только простые строки */
+      var t=(el.textContent||'').trim().replace(/\s+/g,' ');
+      var m=t.match(re);
+      if(m) candidates.push({customer:m[1],material:m[2],carrier:m[3],tonnage:m[4],amount:m[5]});
+    });
+
+    if(candidates.length){
+      var rowsMap={}, carriersMap={};
+      candidates.forEach(function(r){
+        var key=r.customer+'||'+r.material;
+        if(!rowsMap[key]) rowsMap[key]={customer:r.customer,material:r.material,carriers:[]};
+        if(r.carrier){
+          carriersMap[r.carrier]=(carriersMap[r.carrier]||0)+1;
+          if(rowsMap[key].carriers.indexOf(r.carrier)<0) rowsMap[key].carriers.push(r.carrier);
+        }
+      });
+      render({rows:Object.values(rowsMap),
+              carriers:Object.keys(carriersMap),
+              trips:carriersMap});
+      return;
+    }
+
+    /* === ШАГ 2. На странице записей не нашлось — запасной путь через Firebase === */
     var database=findDb();
     if(!database){
-      if(flow) flow.innerHTML='<div class="ta-note">База данных не найдена — см. консоль (F12)</div>';
-      console.log('[TRANSAUTO] Не нашёл объект базы: db, database, dbRef, firebase.database()');
+      if(flow) flow.innerHTML='<div class="ta-note">Записей на экране нет, база не найдена</div>';
+      if(status) status.textContent='NO DATA';
       return;
     }
     var yd=yesterday();
     var done=false;
 
     function collectEntries(entriesObj){
-      var rowsMap={}, carriersMap={};
+      var rowsMap2={}, carriersMap2={};
       Object.keys(entriesObj||{}).forEach(function(id){
         var e=entriesObj[id];
         if(!e || typeof e!=='object') return;
@@ -2594,13 +2627,13 @@ window.normDate=normDate;
             car=e.carrier||e.carrierName||'';
         if(!cu && !m) return;
         var key=cu+'||'+m;
-        if(!rowsMap[key]) rowsMap[key]={customer:cu||'—',material:m||'—',carriers:[]};
+        if(!rowsMap2[key]) rowsMap2[key]={customer:cu||'—',material:m||'—',carriers:[]};
         if(car){
-          carriersMap[car]=(carriersMap[car]||0)+1;
-          if(rowsMap[key].carriers.indexOf(car)<0) rowsMap[key].carriers.push(car);
+          carriersMap2[car]=(carriersMap2[car]||0)+1;
+          if(rowsMap2[key].carriers.indexOf(car)<0) rowsMap2[key].carriers.push(car);
         }
       });
-      return {rowsMap:rowsMap, carriersMap:carriersMap};
+      return {rowsMap:rowsMap2, carriersMap:carriersMap2};
     }
 
     function finish(res){
@@ -2611,52 +2644,20 @@ window.normDate=normDate;
               trips:res.carriersMap});
     }
 
-    /* Ищем ID комнаты: URL, глобальные переменные, localStorage */
     var roomId=null;
     var mUrl=location.href.match(/[?&](?:room|roomId|space|spaceId)=([^&\s]+)/);
     if(mUrl) roomId=decodeURIComponent(mUrl[1]);
-    if(!roomId){
-      for(var k in window){
-        try{
-          if(/room|space/i.test(k) && typeof window[k]==='string' && window[k].length<60){
-            roomId=window[k]; console.log('[TRANSAUTO] ID комнаты из',k,':',roomId); break;
-          }
-        }catch(e){}
-      }
-    }
-    if(!roomId){
-      ['roomId','room','spaceId','space','currentRoom','room_id'].some(function(key){
-        var v=localStorage.getItem(key)||sessionStorage.getItem(key);
-        if(v && v.length<60){ roomId=v; console.log('[TRANSAUTO] ID комнаты из',key,':',v); return true; }
-        return false;
-      });
-    }
 
-    /* Читаем конкретную комнату: rooms/<ID>/entries — это разрешено правилами */
-    if(roomId){
-      database.ref('rooms/'+roomId+'/entries').once('value').then(function(snap){
-        finish(collectEntries(snap.val()));
-      }).catch(function(err){
-        console.error('[TRANSAUTO] Ошибка чтения комнаты:',err);
-        if(!done){
-          done=true;
-          var msg=(err && err.message)?err.message:String(err);
-          if(flow) flow.innerHTML='<div class="ta-note">Ошибка чтения: '+esc(msg)+'</div>';
-          if(status) status.textContent='ERROR';
-        }
-      });
-      return;
-    }
-
-    /* ID не найден — пробуем запасные пути, потом просим подсказку */
-    var paths=['entries','records','zapisi','transauto'];
+    var paths=[];
+    if(roomId) paths.push('rooms/'+roomId+'/entries');
+    paths.push('entries','records','zapisi','transauto');
     var pi=0;
     function tryPath(){
       if(pi>=paths.length){
         if(!done){
           done=true;
-          if(flow) flow.innerHTML='<div class="ta-note">ID комнаты не найден. Ctrl+F по файлу: слово rooms. Строку присылайте — впишу ID вручную</div>';
-          if(status) status.textContent='NO ROOM ID';
+          if(flow) flow.innerHTML='<div class="ta-note">Нет данных ни на экране, ни в базе</div>';
+          if(status) status.textContent='NO DATA';
         }
         return;
       }
